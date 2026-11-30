@@ -1,0 +1,67 @@
+import { describe, expect, it } from 'vitest';
+import { coOwnStatus } from './coown';
+import type { Account, Tx } from './types';
+
+const acc: Account = {
+  id: 'f',
+  profileId: 'p',
+  name: 'Fund',
+  type: 'investment',
+  currency: 'THB',
+  group: 'Investments',
+  openingBalance: 16000,
+  openingDate: '2026-01-01',
+  includeInNetWorth: true,
+  archived: false,
+  order: 0,
+  shared: { mine: true, ownerDevice: 'popo', ownerName: 'Popo', members: ['qiqi'] },
+  coOwn: { editors: 'all', owners: { popo: 'Popo', qiqi: 'Qiqi' } },
+};
+let n = 0;
+const t = (x: Partial<Tx>): Tx => ({
+  id: String(++n),
+  profileId: 'p',
+  date: '2026-02-01',
+  kind: 'transfer',
+  accountId: 'bank',
+  amount: 0,
+  value: 0,
+  valueCurrency: 'THB',
+  createdAt: n,
+  updatedAt: n,
+  ...x,
+});
+
+describe('an investment owned together', () => {
+  it('keeps each person’s capital and profit apart', () => {
+    const txs = [
+      t({ kind: 'adjust', accountId: 'f', amount: 500, date: '2026-02-01' }), // 16,000 → 16,500
+      t({ toAccountId: 'f', amount: 1000000, toAmount: 1000000, date: '2026-03-01', remoteAuthor: { id: 'qiqi', name: 'Qiqi' } }),
+      t({ kind: 'adjust', accountId: 'f', amount: 1016500 * 0.05, date: '2026-04-01' }), // market +5%
+      t({ toAccountId: 'f', amount: 100000, toAmount: 100000, date: '2026-05-01' }), // Popo adds 100k
+    ];
+    const s = coOwnStatus(acc, txs, new Map(), 'popo');
+    const popo = s.shares.find((x) => x.id === 'popo')!;
+    const qiqi = s.shares.find((x) => x.id === 'qiqi')!;
+    expect(qiqi.capital).toBeCloseTo(1000000);
+    expect(qiqi.value).toBeCloseTo(1050000, 0);
+    expect(qiqi.profit).toBeCloseTo(50000, 0);
+    expect(popo.capital).toBeCloseTo(116000);
+    expect(popo.value).toBeCloseTo(17325 + 100000, 0);
+    expect(popo.profit).toBeCloseTo(1325, 0);
+    expect(popo.value + qiqi.value).toBeCloseTo(s.value, 2);
+  });
+  it('taking money out sells only that person’s units', () => {
+    const txs = [
+      t({ toAccountId: 'f', amount: 16000, toAmount: 16000, remoteAuthor: { id: 'qiqi', name: 'Qiqi' } }),
+      t({ kind: 'adjust', accountId: 'f', amount: 3200 }), // 32,000 → 35,200 (+10%)
+      t({ accountId: 'f', toAccountId: 'bank', amount: 8800, toAmount: 8800, forWhom: 'qiqi' }), // half of Qiqi's
+    ];
+    const s = coOwnStatus(acc, txs, new Map(), 'popo');
+    const popo = s.shares.find((x) => x.id === 'popo')!;
+    const qiqi = s.shares.find((x) => x.id === 'qiqi')!;
+    expect(popo.value).toBeCloseTo(17600);
+    expect(qiqi.value).toBeCloseTo(8800);
+    expect(qiqi.capital).toBeCloseTo(8000);
+  });
+});

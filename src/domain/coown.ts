@@ -1,0 +1,96 @@
+// An investment owned together: the account is split into units, like shares in a fund. Money put in buys units at
+// that moment's price (what the account is worth ÷ all units), money taken out sells them, and market changes,
+// dividends and fees change the price for everyone. So each person keeps their own capital and profit, even with
+// the money in one account.
+import { txDelta } from './balances';
+import { isReturnIncome } from './investments';
+import type { Account, Category, Tx } from './types';
+
+export interface CoOwnerShare {
+  id: string;
+  name: string;
+  units: number;
+  /** what they put in (less the share of it taken out) */
+  capital: number;
+  value: number;
+  profit: number;
+  profitPct: number | null;
+  /** part of the whole account (0–1) */
+  part: number;
+}
+
+export interface CoOwnStatus {
+  value: number;
+  unitPrice: number;
+  shares: CoOwnerShare[];
+}
+
+/**
+ * `me`: this phone's id (its own entries have no author on them). The money already in the account when it was
+ * shared belongs to the phone that shares it.
+ */
+export function coOwnStatus(account: Account, txs: Tx[], categories: Map<string, Category>, me: string): CoOwnStatus {
+  const owner = account.shared?.ownerDevice ?? me;
+  const names = { ...(account.coOwn?.owners ?? {}) };
+  if (!names[owner]) names[owner] = account.shared?.ownerName ?? 'Owner';
+  const units = new Map<string, number>();
+  const capital = new Map<string, number>();
+  const add = (m: Map<string, number>, k: string, v: number) => m.set(k, (m.get(k) ?? 0) + v);
+  let value = account.openingBalance;
+  if (value > 0) {
+    units.set(owner, value);
+    capital.set(owner, account.capital?.amount ?? account.costBasis ?? value);
+  }
+  const totalUnits = () => [...units.values()].reduce((x, u) => x + u, 0);
+  const price = () => {
+    const u = totalUnits();
+    return u > 1e-9 && value > 0 ? value / u : 1;
+  };
+  const mine = txs
+    .filter((t) => t.accountId === account.id || t.toAccountId === account.id)
+    .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.createdAt - b.createdAt));
+  for (const t of mine) {
+    const d = txDelta(t, account.id);
+    if (d === 0) continue;
+    const who = t.forWhom ?? t.remoteAuthor?.id ?? me;
+    if (!names[who]) names[who] = t.remoteAuthor?.name ?? (who === me ? 'You' : 'Someone');
+    const between = t.kind === 'transfer' && t.accountId === t.toAccountId;
+    const putIn =
+      (t.kind === 'transfer' && !between && d > 0) ||
+      (t.kind === 'income' && d > 0 && !isReturnIncome(categories.get(t.categoryId ?? '')));
+    const takeOut = t.kind === 'transfer' && !between && d < 0;
+    if (putIn) {
+      add(units, who, d / price());
+      add(capital, who, d);
+    } else if (takeOut) {
+      // sells the person's own units; their capital goes down by the same share
+      const p = price();
+      const have = units.get(who) ?? 0;
+      const sell = Math.min(have, -d / p);
+      const frac = have > 0 ? sell / have : 0;
+      units.set(who, have - sell);
+      capital.set(who, (capital.get(who) ?? 0) * (1 - frac));
+    }
+    // market changes, dividends, interest and fees move the price for everyone
+    value += d;
+  }
+  const p = price();
+  const total = totalUnits();
+  const ids = [...new Set([owner, ...Object.keys(account.coOwn?.owners ?? {}), ...units.keys()])];
+  const shares = ids.map((id) => {
+    const u = units.get(id) ?? 0;
+    const c = capital.get(id) ?? 0;
+    const v = u * p;
+    return {
+      id,
+      name: names[id] ?? 'Someone',
+      units: u,
+      capital: c,
+      value: v,
+      profit: v - c,
+      profitPct: c > 0 ? (v - c) / c : null,
+      part: total > 1e-9 ? u / total : 0,
+    };
+  });
+  return { value, unitPrice: p, shares };
+}

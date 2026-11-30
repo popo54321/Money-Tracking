@@ -1,5 +1,15 @@
 import { useEffect, useState } from 'react';
-import { AccountPickerButton, AmountField, CurrencySheet, Field, NumberInput, Sheet, ToggleRow, Topbar } from '../components/ui';
+import {
+  AccountPickerButton,
+  AmountField,
+  CurrencySheet,
+  Field,
+  NumberInput,
+  Seg,
+  Sheet,
+  ToggleRow,
+  Topbar,
+} from '../components/ui';
 import { deleteEffects, isLiquid, walletsByAccount } from '../domain/balances';
 import { accountGroupsOf, ACCOUNT_TYPES, WALLET_TYPES, type Account, type AccountType } from '../domain/types';
 import { fmtMoney, fmtNumber } from '../domain/money';
@@ -18,6 +28,8 @@ import {
 import { useApp, useData } from '../state/app';
 import { accountEmoji } from '../ui/emoji';
 import { BalanceSheet } from '../components/BalanceSheet';
+import { isInvestmentAccount } from '../domain/investments';
+import { canChangeAmounts } from '../state/me';
 import { getLink, loadFamily, shareAccount, type Family } from '../services/sync';
 
 export function AccountEdit({ id }: { id?: string }) {
@@ -211,21 +223,29 @@ export function AccountEdit({ id }: { id?: string }) {
           <div className="banner sky">
             <span>👨‍👩‍👧</span>
             <span className="grow small">
-              <b>{existing.name}</b> is shared with you by {existing.shared.ownerName}. Only they can change the account itself.
-              You can add entries, and set its balance (that adds an entry).
+              <b>{existing.name}</b> is shared with you by {existing.shared.ownerName}. Only they can change the account itself.{' '}
+              {canChangeAmounts(existing)
+                ? 'You can add entries, and set its balance (that adds an entry).'
+                : 'You can see everything; only they change its amounts.'}
             </span>
           </div>
-          <Field label={existing.type === 'credit' ? 'Amount owed now' : `Balance now (${existing.currency})`}>
-            <AmountField
-              value={shown}
-              onChange={(v) => {
-                if (Math.abs(v - shown) > 1e-9) setNewTotal({ value: v, wallet: existing.currency });
-              }}
-              currency={existing.currency}
-              title="New total balance"
-              allowNegative={existing.type !== 'credit'}
-            />
-          </Field>
+          {canChangeAmounts(existing) ? (
+            <Field label={existing.type === 'credit' ? 'Amount owed now' : `Balance now (${existing.currency})`}>
+              <AmountField
+                value={shown}
+                onChange={(v) => {
+                  if (Math.abs(v - shown) > 1e-9) setNewTotal({ value: v, wallet: existing.currency });
+                }}
+                currency={existing.currency}
+                title="New total balance"
+                allowNegative={existing.type !== 'credit'}
+              />
+            </Field>
+          ) : (
+            <div className="small muted">
+              Only {existing.shared.ownerName} changes the amounts on this account; you can see everything.
+            </div>
+          )}
         </div>
         {newTotal && <BalanceSheet account={existing} open start={newTotal} onClose={() => setNewTotal(null)} />}
       </>
@@ -655,6 +675,37 @@ function ShareCard({ account }: { account: Account }) {
         <button className="btn primary block mt" disabled={busy} onClick={() => save(pick)}>
           {pick.length ? (now.length ? 'Save sharing' : 'Share it') : 'Stop sharing'}
         </button>
+      )}
+      {account.shared?.mine && now.length > 0 && !changed && isInvestmentAccount(account) && (
+        <div className="mt">
+          <ToggleRow
+            title="👥 Owned together"
+            desc="An account in more than one name: each person’s money buys their own part, so each keeps their own capital and profit. Everyone sees the total and each part."
+            on={!!account.coOwn}
+            onChange={async (v) => {
+              const me = fam.devices.find((d) => d.me);
+              const owners: Record<string, string> = {};
+              if (me) owners[me.id] = me.name;
+              for (const d of fam.devices) if (now.includes(d.id)) owners[d.id] = d.name;
+              await db.accounts.update(account.id, {
+                coOwn: v ? { editors: account.coOwn?.editors ?? 'all', owners } : undefined,
+              });
+              toast(v ? '👥 Owned together: each part is tracked' : 'Back to one owner');
+            }}
+          />
+          {account.coOwn && (
+            <Field label="Who can change amounts" hint="Money in and out, and its value. Everyone can always see it.">
+              <Seg
+                value={account.coOwn.editors}
+                onChange={(v) => void db.accounts.update(account.id, { coOwn: { ...account.coOwn!, editors: v } })}
+                options={[
+                  { v: 'all', label: 'Everyone' },
+                  { v: 'owner', label: 'Only me' },
+                ]}
+              />
+            </Field>
+          )}
+        </div>
       )}
     </div>
   );

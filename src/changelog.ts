@@ -11,6 +11,18 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.30.0',
+    date: '2026-11-30',
+    title: 'Investments owned together',
+    notes: [
+      'A shared investment can be 👥 Owned together (✏️ Edit → Share with family): one account in two names, where each person keeps their own capital and profit.',
+      'Money put in buys that person’s part at the day’s price, like units in a fund; growth, dividends and fees are shared by part. Adding more later never changes the other person’s capital or profit.',
+      'Both phones see the whole account and each part: what each put in, what it’s worth and the profit. The whole account still counts in everyone’s net worth.',
+      '“Who can change amounts”: Everyone (like an account either person can use), or Only me (the other person sees it, and you manage the money for them).',
+      'When money goes into or out of it, you pick whose money it is, and can type what it was worth just before so each part stays fair.',
+    ],
+  },
+  {
     version: '1.29.5',
     date: '2026-11-25',
     title: 'Delete any group',

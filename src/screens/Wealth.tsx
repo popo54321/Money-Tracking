@@ -4,6 +4,8 @@ import { diffDays, fmtAgo } from '../domain/dates';
 import { accountValue } from '../domain/balances';
 import { investmentStatus, isInvestmentAccount, type InvestmentStatus } from '../domain/investments';
 import { BalanceSheet } from '../components/BalanceSheet';
+import { coOwnStatus } from '../domain/coown';
+import { canChangeAmounts, useMyPhone } from '../state/me';
 import { BAHT_WEIGHT_GRAMS } from '../domain/fx';
 import { fmtMoney, fmtNumber } from '../domain/money';
 import type { Account } from '../domain/types';
@@ -123,6 +125,8 @@ function InvestCapitalSheet({ account, status, onClose }: { account: Account; st
 /** Funds, stocks and other investment accounts: value against capital, each updated on its own. */
 function InvestmentsCard({ rows }: { rows: { account: Account; status: InvestmentStatus }[] }) {
   const { currency, rates, today, go } = useApp();
+  const me = useMyPhone();
+  const data = useData();
   const [valueFor, setValueFor] = useState<Account | null>(null);
   const [capFor, setCapFor] = useState<{ account: Account; status: InvestmentStatus } | null>(null);
   const inBase = (a: Account, n: number) => accountValue(a, n, rates, currency);
@@ -173,15 +177,28 @@ function InvestmentsCard({ rows }: { rows: { account: Account; status: Investmen
                     {stale === null ? 'value never updated' : stale === 0 ? 'updated today' : `updated ${stale} days ago`}
                     {st.takenOut > 0.005 ? ` · profit taken out ${fmtMoney(st.takenOut, a.currency, { compact: true })}` : ''}
                   </div>
+                  {a.coOwn &&
+                    coOwnStatus(a, data.txs, data.categoryById, me?.id ?? a.shared?.ownerDevice ?? '').shares.map((s) => (
+                      <div key={s.id} className="tiny">
+                        👤 {s.name}
+                        {s.id === me?.id ? ' (me)' : ''}: {fmtMoney(s.value, a.currency, { compact: true })} ·{' '}
+                        <span className={s.profit >= 0 ? 'pos' : 'neg'}>
+                          {fmtMoney(s.profit, a.currency, { compact: true, sign: true })}
+                          {s.profitPct !== null ? ` (${fmtNumber(s.profitPct * 100, 1, 1)}%)` : ''}
+                        </span>
+                      </div>
+                    ))}
                 </button>
                 <div style={{ textAlign: 'right' }}>
                   <div className="small bold nowrap">{fmtMoney(st.value, a.currency, { compact: true })}</div>
                   <div style={{ marginTop: 4, display: 'flex', gap: 4, justifyContent: 'flex-end', whiteSpace: 'nowrap' }}>
-                    <button className="btn sm ghost" onClick={() => setValueFor(a)} aria-label={`Update value of ${a.name}`}>
-                      📈 Value
-                    </button>
+                    {canChangeAmounts(a) && (
+                      <button className="btn sm ghost" onClick={() => setValueFor(a)} aria-label={`Update value of ${a.name}`}>
+                        📈 Value
+                      </button>
+                    )}
                     {/* shared with you: the phone that shares it sets what was put in */}
-                    {(!a.shared || a.shared.mine) && (
+                    {(!a.shared || a.shared.mine) && !a.coOwn && (
                       <button
                         className="btn sm ghost"
                         onClick={() => setCapFor({ account: a, status: st })}
