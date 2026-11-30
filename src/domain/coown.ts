@@ -37,7 +37,8 @@ export function coOwnStatus(account: Account, txs: Tx[], categories: Map<string,
   const capital = new Map<string, number>();
   const add = (m: Map<string, number>, k: string, v: number) => m.set(k, (m.get(k) ?? 0) + v);
   let value = account.openingBalance;
-  if (value > 0) {
+  const start = account.coOwn?.start;
+  if (!start && value > 0) {
     units.set(owner, value);
     capital.set(owner, account.capital?.amount ?? account.costBasis ?? value);
   }
@@ -49,7 +50,17 @@ export function coOwnStatus(account: Account, txs: Tx[], categories: Map<string,
   const mine = txs
     .filter((t) => t.accountId === account.id || t.toAccountId === account.id)
     .sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : a.createdAt - b.createdAt));
+  if (start) {
+    // the parts as they were set: everything before then only built up the value, which is shared out by them
+    for (const t of mine) if (t.createdAt <= start.at) value += txDelta(t, account.id);
+    const typed = Object.values(start.parts).reduce((x, p) => x + Math.max(0, p.value), 0);
+    for (const [id, p] of Object.entries(start.parts)) {
+      units.set(id, typed > 0 ? (Math.max(0, p.value) / typed) * Math.max(0, value) : 0);
+      capital.set(id, Math.max(0, p.capital));
+    }
+  }
   for (const t of mine) {
+    if (start && t.createdAt <= start.at) continue;
     const d = txDelta(t, account.id);
     if (d === 0) continue;
     const who = t.forWhom ?? t.remoteAuthor?.id ?? me;

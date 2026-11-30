@@ -11,6 +11,15 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.30.1',
+    date: '2026-11-30',
+    title: 'Owned together: it stays on, and money already in it',
+    notes: [
+      'Fixed: 👥 Owned together and “Who can change amounts” were switched off again when you pressed Save on the same Edit page.',
+      'New ✏️ Set each person’s part (Edit → Share with family): for money that was already in the account, type what each person put in and what their part is worth now. Money added after that buys that person’s part as before.',
+    ],
+  },
+  {
     version: '1.30.0',
     date: '2026-11-30',
     title: 'Investments owned together',

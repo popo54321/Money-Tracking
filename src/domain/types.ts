@@ -95,7 +95,15 @@ export interface Account {
    * price, so each keeps their own capital and profit. `editors`: who may change amounts on it (the owner only,
    * or everyone it is shared with). `owners`: phone id → name.
    */
-  coOwn?: { editors: 'owner' | 'all'; owners: Record<string, string> };
+  coOwn?: {
+    editors: 'owner' | 'all';
+    owners: Record<string, string>;
+    /**
+     * Each person's part when it was set (`at`): what they had put in and what their part was worth then. The
+     * account's value then is shared out in proportion; later entries carry on from there.
+     */
+    start?: { at: number; parts: Record<string, { capital: number; value: number }> };
+  };
   // Credit cards
   creditLimit?: number;
   statementDay?: number;

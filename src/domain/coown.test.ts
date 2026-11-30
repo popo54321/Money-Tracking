@@ -65,3 +65,28 @@ describe('an investment owned together', () => {
     expect(qiqi.capital).toBeCloseTo(8000);
   });
 });
+
+describe('parts set for money already in it', () => {
+  it('starts each person from their part, then carries on', () => {
+    const a: Account = {
+      ...acc,
+      openingBalance: 1016000,
+      coOwn: {
+        editors: 'all',
+        owners: { popo: 'Popo', qiqi: 'Qiqi' },
+        start: { at: 5, parts: { popo: { capital: 16000, value: 16000 }, qiqi: { capital: 1000000, value: 1000000 } } },
+      },
+    };
+    const txs = [
+      t({ kind: 'adjust', accountId: 'f', amount: 50800, createdAt: 10, updatedAt: 10 }), // +5%
+      t({ toAccountId: 'f', amount: 100000, toAmount: 100000, createdAt: 11, updatedAt: 11 }), // Popo adds 100k
+    ];
+    const s = coOwnStatus(a, txs, new Map(), 'popo');
+    const popo = s.shares.find((x) => x.id === 'popo')!;
+    const qiqi = s.shares.find((x) => x.id === 'qiqi')!;
+    expect(qiqi.value).toBeCloseTo(1050000, 0);
+    expect(qiqi.capital).toBeCloseTo(1000000);
+    expect(popo.value).toBeCloseTo(116800, 0);
+    expect(popo.profit).toBeCloseTo(800, 0);
+  });
+});
