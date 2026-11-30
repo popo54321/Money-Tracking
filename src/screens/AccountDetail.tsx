@@ -9,6 +9,8 @@ import { ScheduledList, TxGroups } from '../components/TxRow';
 import { SplitsCard } from '../components/SplitsCard';
 import { accountValue, walletsValue } from '../domain/balances';
 import { investmentStatus, isInvestmentAccount } from '../domain/investments';
+import { coOwnStatus } from '../domain/coown';
+import { useMyPhone } from '../state/me';
 import { fmtNumber } from '../domain/money';
 import { convert } from '../domain/fx';
 import { cardStatus } from '../domain/creditCard';
@@ -19,6 +21,49 @@ import type { Account } from '../domain/types';
 import { db } from '../db/db';
 import { useApp, useData } from '../state/app';
 import { accountEmoji } from '../ui/emoji';
+
+/** An investment owned together: the whole account and each person's part (capital, worth, profit). */
+function CoOwnCard({ account }: { account: Account }) {
+  const data = useData();
+  const me = useMyPhone();
+  const st = coOwnStatus(account, data.txs, data.categoryById, me?.id ?? account.shared?.ownerDevice ?? '');
+  const cur = account.currency;
+  return (
+    <div className="card flat">
+      <div className="between">
+        <b className="small">👥 Owned together</b>
+        <span className="tiny muted">
+          {account.coOwn!.editors === 'owner'
+            ? `only ${account.shared?.ownerName ?? 'the owner'} changes amounts`
+            : 'everyone can change amounts'}
+        </span>
+      </div>
+      {st.shares.map((s) => (
+        <div key={s.id} className="between small" style={{ padding: '4px 0', alignItems: 'flex-start' }}>
+          <span>
+            <b>
+              {s.name}
+              {s.id === me?.id ? ' (me)' : ''}
+            </b>
+            <div className="tiny muted">
+              put in {fmtMoney(s.capital, cur, { compact: true })} · {fmtNumber(s.part * 100, 1, 0)}% of it
+            </div>
+          </span>
+          <span style={{ textAlign: 'right' }}>
+            <b>{fmtMoney(s.value, cur, { compact: true })}</b>
+            <div className={`tiny ${s.profit >= 0 ? 'pos' : 'neg'}`}>
+              {fmtMoney(s.profit, cur, { compact: true, sign: true })}
+              {s.profitPct !== null ? ` (${fmtNumber(s.profitPct * 100, 1, 1)}%)` : ''}
+            </div>
+          </span>
+        </div>
+      ))}
+      <div className="tiny muted">
+        Money put in buys that person’s part at the day’s price; growth and dividends are shared by part.
+      </div>
+    </div>
+  );
+}
 
 function UnitPriceSheet({ account, open, onClose }: { account: Account; open: boolean; onClose: () => void }) {
   const { toast } = useApp();
@@ -190,7 +235,9 @@ export function AccountDetail({ id }: { id: string }) {
             🔄 Move
           </button>
         </div>
+        {a.coOwn && <CoOwnCard account={a} />}
         {isInvestmentAccount(a) &&
+          !a.coOwn &&
           (() => {
             const st = investmentStatus(a, data.txs, data.categoryById);
             return (

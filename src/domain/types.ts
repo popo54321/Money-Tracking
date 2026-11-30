@@ -90,6 +90,12 @@ export interface Account {
    * was shared with this phone by `ownerName`, and only entries can be added to it here.
    */
   shared?: { mine: boolean; ownerDevice: string; ownerName: string; members: string[] };
+  /**
+   * Owned together (a shared investment in two or more names): each person's money buys units at that day's
+   * price, so each keeps their own capital and profit. `editors`: who may change amounts on it (the owner only,
+   * or everyone it is shared with). `owners`: phone id → name.
+   */
+  coOwn?: { editors: 'owner' | 'all'; owners: Record<string, string> };
   // Credit cards
   creditLimit?: number;
   statementDay?: number;
@@ -157,6 +163,8 @@ export interface Tx {
    * the month it arrives). The spending it came back for, when known.
    */
   refundOf?: string;
+  /** an account owned together: whose money this is (a phone id); unset = whoever wrote it */
+  forWhom?: string;
   /** Family sharing: written on another phone (shown here, counted in the shared account, not in this phone's totals) */
   remoteAuthor?: { id: string; name: string };
   /** names of accounts this phone doesn't have (the other side of a shared move) */

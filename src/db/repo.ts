@@ -100,6 +100,8 @@ export interface TxDraft {
   feeFor?: string;
   /** money back (negative spending): the spending it came back for */
   refundOf?: string;
+  /** an account owned together: whose money this is (a phone id) */
+  forWhom?: string;
 }
 
 /** A wallet that is the account's main currency is stored as no wallet. */
@@ -172,6 +174,7 @@ export async function saveTx(draft: TxDraft, rates: RateTable, defaultCurrency: 
         : undefined,
     feeFor: draft.feeFor ?? existing?.feeFor,
     refundOf: draft.kind === 'expense' && draft.amount < 0 ? (draft.refundOf ?? existing?.refundOf) : undefined,
+    forWhom: draft.forWhom ?? existing?.forWhom,
     // an entry from another phone stays theirs (it is never changed here)
     remoteAuthor: existing?.remoteAuthor,
     remoteNames: existing?.remoteNames,

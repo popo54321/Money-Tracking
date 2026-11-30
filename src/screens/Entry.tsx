@@ -23,8 +23,9 @@ import { fmtDate } from '../domain/dates';
 import { splitView } from '../domain/splits';
 import { accountCurrencies, WALLET_TYPES, type Account, type Freq, type TxKind } from '../domain/types';
 import { db, uid } from '../db/db';
-import { deleteTx, saveMoveFee, saveNewEntry, saveTx } from '../db/repo';
+import { deleteTx, saveMoveFee, saveNewEntry, saveTx, setAccountBalance } from '../db/repo';
 import { useApp, useData, type Route } from '../state/app';
+import { canChangeAmounts, useMyPhone } from '../state/me';
 import { MoneyBackForm, MoneyBackList } from '../components/MoneyBack';
 import { askDeleteBacks } from '../components/TxRow';
 import { moneyBackOn } from '../domain/balances';
@@ -53,7 +54,11 @@ export function Entry({ route }: { route: EntryRoute }) {
   const { profile, rates, currency, today, back, replace, toast, confirm, removeWithUndo } = useApp();
   const data = useData();
   const existing = route.id ? data.allTxs.find((t) => t.id === route.id) : undefined;
-  const usable = data.accounts.filter((a) => !a.archived || a.id === existing?.accountId || a.id === existing?.toAccountId);
+  // (an account owned together whose amounts only its owner changes can't be picked on the other phones)
+  const usable = data.accounts.filter(
+    (a) => (!a.archived && canChangeAmounts(a)) || a.id === existing?.accountId || a.id === existing?.toAccountId,
+  );
+  const myPhone = useMyPhone();
 
   const initialKind: Exclude<TxKind, 'adjust'> =
     existing && existing.kind !== 'adjust' ? existing.kind : ((route.kind as Exclude<TxKind, 'adjust'>) ?? 'expense');
@@ -71,6 +76,8 @@ export function Entry({ route }: { route: EntryRoute }) {
   const [toAccountId, setToAccountId] = useState<string | undefined>(existing?.toAccountId ?? route.toAccountId);
   const acc = accountId ? data.accountById.get(accountId) : undefined;
   const toAcc = toAccountId ? data.accountById.get(toAccountId) : undefined;
+  /** the account owned together that this entry puts money into or takes out of */
+  const coAcc = [acc, toAcc].find((x) => x?.coOwn) as Account | undefined;
 
   const startAmount = existing ? (existing.origAmount ?? Math.abs(existing.amount)) : route.amount;
   const calc = useCalc(startAmount ? String(roundTo(startAmount, 8)) : '');
@@ -88,6 +95,9 @@ export function Entry({ route }: { route: EntryRoute }) {
     Object.fromEntries((existing?.fromSplits ?? []).map((f) => [f.splitId, f.amount])),
   );
   const [curOpen, setCurOpen] = useState(false);
+  // an account owned together: whose money this is, and (optionally) what it was worth just before
+  const [forWhom, setForWhom] = useState<string | undefined>(existing?.forWhom);
+  const [worthBefore, setWorthBefore] = useState<number | null>(null);
 
   const [repeat, setRepeat] = useState(false);
   const [freq, setFreq] = useState<Freq>('month');
@@ -242,6 +252,7 @@ export function Entry({ route }: { route: EntryRoute }) {
       toPocket: kind === 'transfer' ? toPocket : undefined,
       categoryId,
       note,
+      forWhom: coAcc ? (forWhom ?? myPhone?.id) : undefined,
       origAmount: foreign ? amount : undefined,
       origCurrency: foreign ? typedCurrency : undefined,
       fromSplits:
@@ -273,6 +284,19 @@ export function Entry({ route }: { route: EntryRoute }) {
             reserve,
           }
         : null;
+    // owned together: the value just before money moves sets the price each person's money buys or sells at
+    if (coAcc && worthBefore !== null && !existing) {
+      const now = data.balances.get(coAcc.id) ?? 0;
+      if (Math.abs(worthBefore - now) > 0.005)
+        await setAccountBalance({
+          account: coAcc,
+          newBalance: worthBefore,
+          mode: 'adjust',
+          date,
+          rates,
+          defaultCurrency: currency,
+        });
+    }
     const outcome = existing
       ? (await saveTx(draft, rates, currency), 'saved')
       : await saveNewEntry(draft, repeatOpts, rates, currency, today);
@@ -584,6 +608,35 @@ export function Entry({ route }: { route: EntryRoute }) {
           <Field label={`Fee (${accCur})`} hint="Charged on top, from the same account. Leave at 0 for none.">
             <AmountField value={fee} onChange={setFee} currency={accCur} placeholder="0" title="Fee" />
           </Field>
+        )}
+
+        {coAcc?.coOwn && (
+          <div className="card flat">
+            <div className="bold small">👥 {coAcc.name} is owned together</div>
+            <Field label="Whose money is this?">
+              <div className="chips">
+                {Object.entries(coAcc.coOwn.owners).map(([id, name]) => (
+                  <button
+                    key={id}
+                    type="button"
+                    className={`chip ${(forWhom ?? myPhone?.id) === id ? 'on' : ''}`}
+                    onClick={() => setForWhom(id)}
+                  >
+                    {name}
+                    {id === myPhone?.id ? ' (me)' : ''}
+                  </button>
+                ))}
+              </div>
+            </Field>
+            {!existing && (
+              <Field
+                label="Worth just before (optional)"
+                hint={`So each person’s part is fair: type what ${coAcc.name} was worth right before this, if it moved since its last update (now ${fmtMoney(data.balances.get(coAcc.id) ?? 0, coAcc.currency)}).`}
+              >
+                <AmountField value={worthBefore} onChange={setWorthBefore} currency={coAcc.currency} placeholder="Same as now" />
+              </Field>
+            )}
+          </div>
         )}
 
         <Field label="Note">
