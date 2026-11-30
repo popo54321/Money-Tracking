@@ -223,8 +223,10 @@ export function AccountEdit({ id }: { id?: string }) {
           <div className="banner sky">
             <span>👨‍👩‍👧</span>
             <span className="grow small">
-              <b>{existing.name}</b> is shared with you by {existing.shared.ownerName}. Only they can change the account itself.
-              You can add entries, and set its balance (that adds an entry).
+              <b>{existing.name}</b> is shared with you by {existing.shared.ownerName}. Only they can change the account itself.{' '}
+              {canChangeAmounts(existing)
+                ? 'You can add entries, and set its balance (that adds an entry).'
+                : 'You can see everything; only they change its amounts.'}
             </span>
           </div>
           {canChangeAmounts(existing) ? (
