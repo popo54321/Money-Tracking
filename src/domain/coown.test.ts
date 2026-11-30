@@ -65,6 +65,7 @@ describe('an investment owned together', () => {
     expect(qiqi.capital).toBeCloseTo(8000);
   });
 });
+<<<<<<< HEAD
 
 describe('parts set for money already in it', () => {
   it('starts each person from their part, then carries on', () => {
@@ -90,3 +91,5 @@ describe('parts set for money already in it', () => {
     expect(popo.profit).toBeCloseTo(800, 0);
   });
 });
+=======
+>>>>>>> origin/main

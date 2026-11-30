@@ -95,6 +95,7 @@ export interface Account {
    * price, so each keeps their own capital and profit. `editors`: who may change amounts on it (the owner only,
    * or everyone it is shared with). `owners`: phone id → name.
    */
+<<<<<<< HEAD
   coOwn?: {
     editors: 'owner' | 'all';
     owners: Record<string, string>;
@@ -104,6 +105,9 @@ export interface Account {
      */
     start?: { at: number; parts: Record<string, { capital: number; value: number }> };
   };
+=======
+  coOwn?: { editors: 'owner' | 'all'; owners: Record<string, string> };
+>>>>>>> origin/main
   // Credit cards
   creditLimit?: number;
   statementDay?: number;

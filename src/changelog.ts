@@ -11,6 +11,7 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+<<<<<<< HEAD
     version: '1.30.1',
     date: '2026-11-30',
     title: 'Owned together: it stays on, and money already in it',
@@ -20,6 +21,8 @@ export const CHANGELOG: ChangeEntry[] = [
     ],
   },
   {
+=======
+>>>>>>> origin/main
     version: '1.30.0',
     date: '2026-11-30',
     title: 'Investments owned together',
