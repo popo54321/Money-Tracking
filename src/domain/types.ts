@@ -82,7 +82,7 @@ export interface Account {
    * Investments: what has been put in, in the account's currency, typed at a moment (`setAt`). Money moved in
    * afterwards adds to it; money moved out takes off its share (see investmentStatus).
    */
-  capital?: { amount: number; setAt: number };
+  capital?: { amount: number; setAt: number; /** units held then, if it has units */ units?: number };
   /** shown on the Investments page even though it isn't an Investment account (e.g. a unit-linked insurance) */
   showInInvestments?: boolean;
   /**
@@ -102,7 +102,7 @@ export interface Account {
      * Each person's part when it was set (`at`): what they had put in and what their part was worth then. The
      * account's value then is shared out in proportion; later entries carry on from there.
      */
-    start?: { at: number; parts: Record<string, { capital: number; value: number }> };
+    start?: { at: number; parts: Record<string, { capital: number; value: number; units?: number }> };
   };
   // Credit cards
   creditLimit?: number;

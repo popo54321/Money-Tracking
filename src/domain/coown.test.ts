@@ -90,3 +90,31 @@ describe('parts set for money already in it', () => {
     expect(popo.profit).toBeCloseTo(800, 0);
   });
 });
+
+describe('parts set as units from a broker', () => {
+  it('keeps real units; a top-up buys units at the day’s price', () => {
+    // 100 units for Popo at cost 10, 50 for Qiqi at cost 12; account worth 1,800 → price 12
+    const a: Account = {
+      ...acc,
+      openingBalance: 1800,
+      coOwn: {
+        editors: 'all',
+        owners: { popo: 'Popo', qiqi: 'Qiqi' },
+        start: {
+          at: 5,
+          parts: { popo: { capital: 1000, value: 1200, units: 100 }, qiqi: { capital: 600, value: 600, units: 50 } },
+        },
+      },
+    };
+    const txs = [t({ toAccountId: 'f', amount: 120, toAmount: 120, createdAt: 11, updatedAt: 11 })]; // Popo buys 10 more
+    const s = coOwnStatus(a, txs, new Map(), 'popo');
+    expect(s.realUnits).toBe(true);
+    expect(s.unitPrice).toBeCloseTo(12);
+    const popo = s.shares.find((x) => x.id === 'popo')!;
+    const qiqi = s.shares.find((x) => x.id === 'qiqi')!;
+    expect(popo.units).toBeCloseTo(110);
+    expect(popo.capital).toBeCloseTo(1120);
+    expect(qiqi.units).toBeCloseTo(50);
+    expect(qiqi.value).toBeCloseTo(600);
+  });
+});

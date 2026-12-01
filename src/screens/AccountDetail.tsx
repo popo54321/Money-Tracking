@@ -47,6 +47,11 @@ function CoOwnCard({ account }: { account: Account }) {
             </b>
             <div className="tiny muted">
               put in {fmtMoney(s.capital, cur, { compact: true })} · {fmtNumber(s.part * 100, 1, 0)}% of it
+              {st.realUnits && s.units > 0 && (
+                <div>
+                  {fmtNumber(s.units, 4, 0)} units · cost {fmtMoney(s.capital / s.units, cur)} per unit
+                </div>
+              )}
             </div>
           </span>
           <span style={{ textAlign: 'right' }}>
@@ -58,6 +63,7 @@ function CoOwnCard({ account }: { account: Account }) {
           </span>
         </div>
       ))}
+      {st.realUnits && st.unitPrice > 0 && <div className="tiny muted">Price now {fmtMoney(st.unitPrice, cur)} per unit</div>}
       <div className="tiny muted">
         Money put in buys that person’s part at the day’s price; growth and dividends are shared by part.
       </div>

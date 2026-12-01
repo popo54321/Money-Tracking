@@ -31,6 +31,7 @@ import { BalanceSheet } from '../components/BalanceSheet';
 import { isInvestmentAccount } from '../domain/investments';
 import { canChangeAmounts } from '../state/me';
 import { coOwnStatus } from '../domain/coown';
+import { UnitsCost } from '../components/UnitsCost';
 import { getLink, loadFamily, shareAccount, type Family } from '../services/sync';
 
 export function AccountEdit({ id }: { id?: string }) {
@@ -715,31 +716,59 @@ function ShareCard({ account }: { account: Account }) {
   );
 }
 
-/** Each person's part of the money already in an owned-together account: what they put in and what it is worth now. */
+/**
+ * Each person's part of the money already in an owned-together account. The usual way is what a broker's app shows:
+ * how many units each person holds and their average cost per unit. Their part of today's value is their share of all
+ * units; their capital is units × cost. Or type the amounts straight in.
+ */
 function PartsButton({ account }: { account: Account }) {
   const { toast } = useApp();
   const data = useData();
   const [open, setOpen] = useState(false);
-  const [parts, setParts] = useState<Record<string, { capital: number | null; value: number | null }>>({});
+  type Row = { units: number | null; paid: number | null; capital: number | null; value: number | null };
+  const [rows, setRows] = useState<Record<string, Row>>({});
+  const [mode, setMode] = useState<'units' | 'amounts'>('units');
   const cur = account.currency;
   const bal = data.balances.get(account.id) ?? 0;
   const owners = Object.entries(account.coOwn?.owners ?? {});
   const start = () => {
+    const saved = account.coOwn?.start?.parts ?? {};
     const st = coOwnStatus(account, data.txs, data.categoryById, account.shared?.ownerDevice ?? '');
-    const p: typeof parts = {};
+    const r: Record<string, Row> = {};
+    let anyUnits = false;
     for (const [id] of owners) {
+      const p = saved[id];
       const s = st.shares.find((x) => x.id === id);
-      p[id] = { capital: s ? Math.round(s.capital * 100) / 100 : 0, value: s ? Math.round(s.value * 100) / 100 : 0 };
+      if (p?.units) anyUnits = true;
+      // today's units and average cost (top-ups since the parts were set included)
+      const u = st.realUnits && s ? s.units : undefined;
+      r[id] = {
+        units: u !== undefined ? Math.round(u * 1e6) / 1e6 : null,
+        paid: u !== undefined && s ? Math.round(s.capital * 100) / 100 : null,
+        capital: s ? Math.round(s.capital * 100) / 100 : 0,
+        value: s ? Math.round(s.value * 100) / 100 : 0,
+      };
     }
-    setParts(p);
+    setMode(anyUnits || !account.coOwn?.start ? 'units' : 'amounts');
+    setRows(r);
     setOpen(true);
   };
-  const total = Object.values(parts).reduce((x, p) => x + (p.value ?? 0), 0);
-  const set = (id: string, k: 'capital' | 'value', v: number | null) => setParts({ ...parts, [id]: { ...parts[id], [k]: v } });
+  const set = (id: string, k: keyof Row, v: number | null) => setRows({ ...rows, [id]: { ...rows[id], [k]: v } });
+  const allUnits = Object.values(rows).reduce((x, r) => x + Math.max(0, r.units ?? 0), 0);
+  const price = allUnits > 0 ? bal / allUnits : 0;
+  const totalAmounts = Object.values(rows).reduce((x, r) => x + (r.value ?? 0), 0);
   const save = async () => {
-    if (total <= 0) return toast('Type what each part is worth 🧮');
-    const out: Record<string, { capital: number; value: number }> = {};
-    for (const [id, p] of Object.entries(parts)) out[id] = { capital: p.capital ?? 0, value: p.value ?? 0 };
+    const out: Record<string, { capital: number; value: number; units?: number }> = {};
+    if (mode === 'units') {
+      if (allUnits <= 0) return toast('Type how many units each person has 🧮');
+      for (const [id, r] of Object.entries(rows)) {
+        const u = Math.max(0, r.units ?? 0);
+        out[id] = { capital: Math.max(0, r.paid ?? 0), value: u * price, units: u };
+      }
+    } else {
+      if (totalAmounts <= 0) return toast('Type what each part is worth 🧮');
+      for (const [id, r] of Object.entries(rows)) out[id] = { capital: r.capital ?? 0, value: r.value ?? 0 };
+    }
     await db.accounts.update(account.id, { coOwn: { ...account.coOwn!, start: { at: Date.now(), parts: out } } });
     toast('👥 Parts saved');
     setOpen(false);
@@ -754,35 +783,95 @@ function PartsButton({ account }: { account: Account }) {
         <div className="small mb">
           In the account now: <b>{fmtMoney(bal, cur)}</b>
         </div>
-        {owners.map(([id, name]) => (
-          <div key={id} className="card flat">
-            <b className="small">{name}</b>
-            <Field label="Put in">
-              <AmountField
-                value={parts[id]?.capital ?? null}
-                onChange={(v) => set(id, 'capital', v)}
-                currency={cur}
-                title={`${name} put in`}
-              />
-            </Field>
-            <Field label="Worth now">
-              <AmountField
-                value={parts[id]?.value ?? null}
-                onChange={(v) => set(id, 'value', v)}
-                currency={cur}
-                title={`${name}’s part now`}
-              />
-            </Field>
-          </div>
-        ))}
-        <div className="between small mt">
-          <span>Parts add up to</span>
-          <b className={Math.abs(total - bal) > 0.5 ? 'neg' : ''}>{fmtMoney(total, cur)}</b>
+        <Seg
+          value={mode}
+          onChange={setMode}
+          options={[
+            { v: 'units', label: 'Units & cost' },
+            { v: 'amounts', label: 'Amounts' },
+          ]}
+        />
+        <div className="tiny muted mb mt">
+          {mode === 'units'
+            ? 'Copy from your broker’s app: how many units (shares) each person holds, and their average cost per unit.'
+            : 'No units? Type what each person put in, and what their part is worth now.'}
         </div>
-        {Math.abs(total - bal) > 0.5 && total > 0 && (
-          <div className="tiny muted">
-            Not the same as the balance: each part is scaled so they add up to {fmtMoney(bal, cur)}.
-          </div>
+        {owners.map(([id, name]) => {
+          const r = rows[id] ?? { units: null, paid: null, capital: null, value: null };
+          const u = Math.max(0, r.units ?? 0);
+          const capital = Math.max(0, r.paid ?? 0);
+          const worth = u * price;
+          return (
+            <div key={id} className="card flat">
+              <b className="small">{name}</b>
+              {mode === 'units' ? (
+                <>
+                  <UnitsCost
+                    value={{ units: r.units, capital: r.paid }}
+                    onChange={(h) => setRows((all) => ({ ...all, [id]: { ...all[id], units: h.units, paid: h.capital } }))}
+                    currency={cur}
+                    name={name}
+                  />
+                  {u > 0 && (
+                    <div className="small">
+                      <div className="between">
+                        <span className="muted">Worth now ({fmtNumber((u / allUnits) * 100, 1, 1)}%)</span>
+                        <b>{fmtMoney(worth, cur)}</b>
+                      </div>
+                      {capital > 0 && (
+                        <div className="between">
+                          <span className="muted">Profit</span>
+                          <b className={worth - capital >= 0 ? 'pos' : 'neg'}>
+                            {fmtMoney(worth - capital, cur, { sign: true })} (
+                            {fmtNumber(((worth - capital) / capital) * 100, 1, 1)}%)
+                          </b>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </>
+              ) : (
+                <>
+                  <Field label="Put in">
+                    <AmountField
+                      value={r.capital}
+                      onChange={(v) => set(id, 'capital', v)}
+                      currency={cur}
+                      title={`${name} put in`}
+                    />
+                  </Field>
+                  <Field label="Worth now">
+                    <AmountField
+                      value={r.value}
+                      onChange={(v) => set(id, 'value', v)}
+                      currency={cur}
+                      title={`${name}’s part now`}
+                    />
+                  </Field>
+                </>
+              )}
+            </div>
+          );
+        })}
+        {mode === 'units' ? (
+          allUnits > 0 && (
+            <div className="tiny muted mt">
+              {fmtNumber(allUnits, 6, 0)} units in all · price now {fmtMoney(price, cur)} per unit (the balance ÷ all units). If
+              your broker shows a different price, update the account’s value first.
+            </div>
+          )
+        ) : (
+          <>
+            <div className="between small mt">
+              <span>Parts add up to</span>
+              <b className={Math.abs(totalAmounts - bal) > 0.5 ? 'neg' : ''}>{fmtMoney(totalAmounts, cur)}</b>
+            </div>
+            {Math.abs(totalAmounts - bal) > 0.5 && totalAmounts > 0 && (
+              <div className="tiny muted">
+                Not the same as the balance: each part is scaled so they add up to {fmtMoney(bal, cur)}.
+              </div>
+            )}
+          </>
         )}
         <button className="btn primary block mt" onClick={save}>
           Save parts
