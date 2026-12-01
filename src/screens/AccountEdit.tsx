@@ -30,6 +30,7 @@ import { accountEmoji } from '../ui/emoji';
 import { BalanceSheet } from '../components/BalanceSheet';
 import { isInvestmentAccount } from '../domain/investments';
 import { canChangeAmounts } from '../state/me';
+import { coOwnStatus } from '../domain/coown';
 import { getLink, loadFamily, shareAccount, type Family } from '../services/sync';
 
 export function AccountEdit({ id }: { id?: string }) {
@@ -181,6 +182,8 @@ export function AccountEdit({ id }: { id?: string }) {
           }
         : {}),
       shared: stored?.shared,
+      // owned together is set (and saved) in the sharing card, not by this form
+      coOwn: stored?.coOwn,
       wallets: WALLET_TYPES.has(a.type) && a.wallets?.length ? a.wallets.filter((c) => c !== a.currency) : undefined,
     });
     toast(existing ? '✨ Saved' : '🎉 Account added');
@@ -705,9 +708,87 @@ function ShareCard({ account }: { account: Account }) {
               />
             </Field>
           )}
+          {account.coOwn && <PartsButton account={account} />}
         </div>
       )}
     </div>
+  );
+}
+
+/** Each person's part of the money already in an owned-together account: what they put in and what it is worth now. */
+function PartsButton({ account }: { account: Account }) {
+  const { toast } = useApp();
+  const data = useData();
+  const [open, setOpen] = useState(false);
+  const [parts, setParts] = useState<Record<string, { capital: number | null; value: number | null }>>({});
+  const cur = account.currency;
+  const bal = data.balances.get(account.id) ?? 0;
+  const owners = Object.entries(account.coOwn?.owners ?? {});
+  const start = () => {
+    const st = coOwnStatus(account, data.txs, data.categoryById, account.shared?.ownerDevice ?? '');
+    const p: typeof parts = {};
+    for (const [id] of owners) {
+      const s = st.shares.find((x) => x.id === id);
+      p[id] = { capital: s ? Math.round(s.capital * 100) / 100 : 0, value: s ? Math.round(s.value * 100) / 100 : 0 };
+    }
+    setParts(p);
+    setOpen(true);
+  };
+  const total = Object.values(parts).reduce((x, p) => x + (p.value ?? 0), 0);
+  const set = (id: string, k: 'capital' | 'value', v: number | null) => setParts({ ...parts, [id]: { ...parts[id], [k]: v } });
+  const save = async () => {
+    if (total <= 0) return toast('Type what each part is worth 🧮');
+    const out: Record<string, { capital: number; value: number }> = {};
+    for (const [id, p] of Object.entries(parts)) out[id] = { capital: p.capital ?? 0, value: p.value ?? 0 };
+    await db.accounts.update(account.id, { coOwn: { ...account.coOwn!, start: { at: Date.now(), parts: out } } });
+    toast('👥 Parts saved');
+    setOpen(false);
+  };
+  return (
+    <>
+      <button className="btn block mt" onClick={start}>
+        ✏️ Set each person’s part
+      </button>
+      <div className="tiny muted mt">For money already in the account. Money put in after this buys that person’s part.</div>
+      <Sheet open={open} onClose={() => setOpen(false)} title="👥 Each person’s part">
+        <div className="small mb">
+          In the account now: <b>{fmtMoney(bal, cur)}</b>
+        </div>
+        {owners.map(([id, name]) => (
+          <div key={id} className="card flat">
+            <b className="small">{name}</b>
+            <Field label="Put in">
+              <AmountField
+                value={parts[id]?.capital ?? null}
+                onChange={(v) => set(id, 'capital', v)}
+                currency={cur}
+                title={`${name} put in`}
+              />
+            </Field>
+            <Field label="Worth now">
+              <AmountField
+                value={parts[id]?.value ?? null}
+                onChange={(v) => set(id, 'value', v)}
+                currency={cur}
+                title={`${name}’s part now`}
+              />
+            </Field>
+          </div>
+        ))}
+        <div className="between small mt">
+          <span>Parts add up to</span>
+          <b className={Math.abs(total - bal) > 0.5 ? 'neg' : ''}>{fmtMoney(total, cur)}</b>
+        </div>
+        {Math.abs(total - bal) > 0.5 && total > 0 && (
+          <div className="tiny muted">
+            Not the same as the balance: each part is scaled so they add up to {fmtMoney(bal, cur)}.
+          </div>
+        )}
+        <button className="btn primary block mt" onClick={save}>
+          Save parts
+        </button>
+      </Sheet>
+    </>
   );
 }
 
