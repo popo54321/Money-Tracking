@@ -11,6 +11,14 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.30.3',
+    date: '2026-12-01',
+    title: 'Owned-together capital on Investments',
+    notes: [
+      'Fixed: an owned-together investment showed “put in 0” on Investments & wealth, which also threw off the overall capital and profit. It now uses everyone’s parts added up.',
+    ],
+  },
+  {
     version: '1.30.2',
     date: '2026-12-01',
     title: 'Units, cost per unit, and buys added up for you',

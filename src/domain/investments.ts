@@ -2,6 +2,7 @@
 // every baht in the account is part capital and part profit in the same ratio, so money moved out takes out
 // capital and profit in that ratio, and the profit % stays the same.
 import { txDelta } from './balances';
+import { coOwnStatus } from './coown';
 import type { ISODate } from './dates';
 import type { Account, Category, Tx } from './types';
 
@@ -65,6 +66,13 @@ export function investmentStatus(account: Account, txs: Tx[], categories: Map<st
     if (!updated) updated = new Date(mark.setAt).toISOString().slice(0, 10);
   } else {
     for (const t of mine) apply(t);
+  }
+  if (account.coOwn) {
+    // owned together: the capital is everyone's parts added up (what each person put in), not one owner's
+    const co = coOwnStatus(account, txs, categories, account.shared?.ownerDevice ?? '');
+    capital = co.shares.reduce((x, sh) => x + sh.capital, 0);
+    value = co.value;
+    takenOut = 0;
   }
   const profit = value - capital;
   return { capital, value, profit, profitPct: capital > 0 ? profit / capital : null, takenOut, updated };
