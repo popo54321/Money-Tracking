@@ -11,6 +11,18 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.30.2',
+    date: '2026-12-01',
+    title: 'Units, cost per unit, and buys added up for you',
+    notes: [
+      '✏️ Set each person’s part (Owned together) now asks for what your broker’s app shows: units held and average cost per unit. It works out what each put in, what their part is worth now and the profit as you type.',
+      '＋ Add a buy: log each buy (units, price per unit or amount spent: type any two) and it’s added to the total. A limit order filled in three parts is three quick buys, no adding up by hand. ✕ takes one off again.',
+      'The same works for any investment’s 💰 capital: type the total, or add buys on top. If it has units, Investments shows the units and average cost.',
+      'Real units are kept for owned-together accounts: money added later buys units at the day’s price, and the account page shows each person’s units and cost per unit.',
+      'No units (a savings pot, say)? Switch to Amounts and type what each put in and what it’s worth.',
+    ],
+  },
+  {
     version: '1.30.1',
     date: '2026-11-30',
     title: 'Owned together: it stays on, and money already in it',

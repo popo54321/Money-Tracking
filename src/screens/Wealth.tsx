@@ -16,6 +16,7 @@ import { refreshPrices } from '../services/prices';
 import { useApp, useData } from '../state/app';
 import { ProfileSwitch } from './Home';
 import { holdProps } from '../components/hold';
+import { UnitsCost, type Holding } from '../components/UnitsCost';
 
 /** What Investments & wealth adds up to now, in the main currency: investments, and Bitcoin + gold. */
 export function useWealthTotal(): { investments: number; btcGold: number; total: number } {
@@ -94,24 +95,31 @@ function CapitalSheet({ kind, status, onClose }: { kind: 'btc' | 'gold'; status:
   );
 }
 
-/** An investment account's capital: what you've put in so far, in its own currency. */
+/** An investment account's capital: what you've put in so far, in its own currency (and units, if it has them). */
 function InvestCapitalSheet({ account, status, onClose }: { account: Account; status: InvestmentStatus; onClose: () => void }) {
   const { toast } = useApp();
-  const [v, setV] = useState<number | null>(Math.round(status.capital * 100) / 100);
+  const mark = account.capital;
+  // units are only known while nothing has changed the capital since they were typed
+  const sameAsMark = !!mark && Math.abs(status.capital - mark.amount) < 0.005;
+  const [h, setH] = useState<Holding>({
+    units: sameAsMark && mark?.units ? mark.units : null,
+    capital: Math.round(status.capital * 100) / 100,
+  });
   return (
     <Sheet open onClose={onClose} title={`💰 Capital · ${account.name}`}>
       <div className="small muted mb">
-        Everything you’ve put into {account.name} so far, not counting growth. From now on, money you move in is added by itself,
-        and money moved out takes off its share (so your profit % stays true).
+        Everything you’ve put into {account.name} so far, not counting growth. Type the total, or add each buy with ＋ Add a buy
+        and it’s added up for you. Money you move in from another account is already added by itself, so don’t add that again
+        here.
       </div>
-      <Field label={`Put in (${account.currency})`}>
-        <AmountField value={v} onChange={setV} currency={account.currency} title="Capital" />
-      </Field>
+      <UnitsCost value={h} onChange={setH} currency={account.currency} unitsOptional />
       <button
-        className="btn primary block"
-        disabled={v === null}
+        className="btn primary block mt"
+        disabled={h.capital === null}
         onClick={async () => {
-          await db.accounts.update(account.id, { capital: { amount: v ?? 0, setAt: Date.now() } });
+          await db.accounts.update(account.id, {
+            capital: { amount: h.capital ?? 0, setAt: Date.now(), units: h.units && h.units > 0 ? h.units : undefined },
+          });
           toast('✨ Capital saved');
           onClose();
         }}
@@ -177,6 +185,11 @@ function InvestmentsCard({ rows }: { rows: { account: Account; status: Investmen
                     {stale === null ? 'value never updated' : stale === 0 ? 'updated today' : `updated ${stale} days ago`}
                     {st.takenOut > 0.005 ? ` · profit taken out ${fmtMoney(st.takenOut, a.currency, { compact: true })}` : ''}
                   </div>
+                  {a.capital?.units && Math.abs(st.capital - a.capital.amount) < 0.005 && (
+                    <div className="tiny muted">
+                      {fmtNumber(a.capital.units, 6, 0)} units · avg cost {fmtMoney(st.capital / a.capital.units, a.currency)}
+                    </div>
+                  )}
                   {a.coOwn &&
                     coOwnStatus(a, data.txs, data.categoryById, me?.id ?? a.shared?.ownerDevice ?? '').shares.map((s) => (
                       <div key={s.id} className="tiny">

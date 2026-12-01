@@ -22,6 +22,8 @@ export interface CoOwnerShare {
 export interface CoOwnStatus {
   value: number;
   unitPrice: number;
+  /** units are real ones from a broker's app (worth showing), not just the app's own way of sharing */
+  realUnits: boolean;
   shares: CoOwnerShare[];
 }
 
@@ -53,9 +55,12 @@ export function coOwnStatus(account: Account, txs: Tx[], categories: Map<string,
   if (start) {
     // the parts as they were set: everything before then only built up the value, which is shared out by them
     for (const t of mine) if (t.createdAt <= start.at) value += txDelta(t, account.id);
+    // real units from a broker's app are kept as they are (so later top-ups buy real units at the day's price);
+    // otherwise the account's value is shared out by what each part was worth
+    const real = Object.values(start.parts).some((p) => (p.units ?? 0) > 0);
     const typed = Object.values(start.parts).reduce((x, p) => x + Math.max(0, p.value), 0);
     for (const [id, p] of Object.entries(start.parts)) {
-      units.set(id, typed > 0 ? (Math.max(0, p.value) / typed) * Math.max(0, value) : 0);
+      units.set(id, real ? Math.max(0, p.units ?? 0) : typed > 0 ? (Math.max(0, p.value) / typed) * Math.max(0, value) : 0);
       capital.set(id, Math.max(0, p.capital));
     }
   }
@@ -103,5 +108,6 @@ export function coOwnStatus(account: Account, txs: Tx[], categories: Map<string,
       part: total > 1e-9 ? u / total : 0,
     };
   });
-  return { value, unitPrice: p, shares };
+  const realUnits = Object.values(start?.parts ?? {}).some((x) => (x.units ?? 0) > 0);
+  return { value, unitPrice: p, realUnits, shares };
 }
