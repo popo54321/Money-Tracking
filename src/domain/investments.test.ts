@@ -63,3 +63,43 @@ describe('investment capital and value', () => {
     expect(s.value).toBe(112000);
   });
 });
+
+describe('owned together', () => {
+  it('capital is the parts added up', () => {
+    const a = {
+      id: 'v',
+      profileId: 'p',
+      name: 'VT',
+      type: 'investment',
+      currency: 'USD',
+      group: 'Investments',
+      openingBalance: 0,
+      openingDate: '2026-10-01',
+      order: 0,
+      archived: false,
+      includeInNetWorth: true,
+      capital: { amount: 0, setAt: 1 },
+      coOwn: {
+        editors: 'owner',
+        owners: { me: 'Me', q: 'Q' },
+        start: { at: 10, parts: { me: { capital: 74.49, value: 72.07 }, q: { capital: 29709.03, value: 29673.01 } } },
+      },
+    } as unknown as import('./types').Account;
+    const txs = [
+      {
+        id: 'x',
+        profileId: 'p',
+        date: '2026-11-01',
+        kind: 'adjust',
+        accountId: 'v',
+        amount: 29745.08,
+        createdAt: 5,
+        updatedAt: 5,
+      },
+    ] as unknown as import('./types').Tx[];
+    const s = investmentStatus(a, txs, new Map());
+    expect(s.capital).toBeCloseTo(29783.52);
+    expect(s.value).toBeCloseTo(29745.08);
+    expect(s.profit).toBeCloseTo(-38.44);
+  });
+});
