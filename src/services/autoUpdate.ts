@@ -57,7 +57,8 @@ export interface WebManifest {
   version: string;
   build: string;
   minNative: string;
-  files: { path: string; size: number }[];
+  /** hash: the file's fingerprint (a file with the same one is the same file, so it can be copied, not downloaded) */
+  files: { path: string; size: number; hash?: string }[];
 }
 
 export type NativeUpdateState = 'none' | 'downloading' | 'ready' | 'needsApk' | 'error';
@@ -67,6 +68,9 @@ const KEY_TRIES = 'autoUpdate.tries';
 const KEY_BAD = 'autoUpdate.bad';
 const KEY_CHECKED = 'autoUpdate.checkedAt';
 const ROOT = 'web';
+/** in each downloaded folder: every file's fingerprint */
+const HASHES = 'files.json';
+const PARALLEL = 6;
 
 function ls(key: string): string | null {
   try {
@@ -191,7 +195,7 @@ export async function checkNativeUpdate(repo: string, force = false): Promise<Na
   lsSet(KEY_CHECKED, String(Date.now()));
   try {
     const { App } = await import('@capacitor/app');
-    const { Filesystem, Directory } = await import('@capacitor/filesystem');
+    const { Filesystem, Directory, Encoding } = await import('@capacitor/filesystem');
     const m = await fetchManifest(repo);
     const native = (await App.getInfo()).version;
     const verdict = shouldUse(m, APP_VERSION, native, badVersions());
@@ -206,23 +210,69 @@ export async function checkNativeUpdate(repo: string, force = false): Promise<Na
     const folders = new Set([dir, ...m.files.map((f) => `${dir}/${f.path}`.replace(/\/[^/]*$/, ''))]);
     for (const folder of [...folders].sort())
       await Filesystem.mkdir({ path: folder, directory: Directory.Data, recursive: true }).catch(() => undefined);
+    // the files in use now, with their fingerprints: any file that hasn't changed is copied, not downloaded
+    const { WebView } = await import('@capacitor/core');
+    const prev = folderInUse((await WebView.getServerBasePath()).path);
+    let prevHashes: Record<string, string> = {};
+    if (prev) {
+      try {
+        const r = await Filesystem.readFile({
+          path: `${ROOT}/${prev}/${HASHES}`,
+          directory: Directory.Data,
+          encoding: Encoding.UTF8,
+        });
+        prevHashes = JSON.parse(typeof r.data === 'string' ? r.data : '{}') as Record<string, string>;
+      } catch {
+        prevHashes = {};
+      }
+    }
     // progress by size, so a big file counts for more than a small one
     const total = m.files.reduce((s, f) => s + (f.size || 0), 0) || 1;
     let done = 0;
     setUpdateProgress({ phase: 'downloading', done, total, version: m.version });
-    for (const f of m.files) {
+    const one = async (f: WebManifest['files'][number]) => {
       const path = `${dir}/${f.path}`;
       const have = await Filesystem.stat({ path, directory: Directory.Data }).catch(() => null);
-      done += f.size || 0;
-      if (have && have.size === f.size) {
-        setUpdateProgress({ phase: 'downloading', done, total, version: m.version });
-        continue;
+      if (!(have && have.size === f.size)) {
+        let copied = false;
+        if (prev && f.hash && prevHashes[f.path] === f.hash) {
+          copied = await Filesystem.copy({
+            from: `${ROOT}/${prev}/${f.path}`,
+            to: path,
+            directory: Directory.Data,
+            toDirectory: Directory.Data,
+          })
+            .then(() => Filesystem.stat({ path, directory: Directory.Data }))
+            .then((s) => s.size === f.size)
+            .catch(() => false);
+        }
+        if (!copied) {
+          await Filesystem.downloadFile({
+            url: `${site}${f.path}?b=${m.build}`,
+            path,
+            directory: Directory.Data,
+            recursive: true,
+          });
+          const got = await Filesystem.stat({ path, directory: Directory.Data });
+          if (got.size !== f.size) throw new Error(`${f.path} did not download fully`);
+        }
       }
-      await Filesystem.downloadFile({ url: `${site}${f.path}?b=${m.build}`, path, directory: Directory.Data, recursive: true });
-      const got = await Filesystem.stat({ path, directory: Directory.Data });
-      if (got.size !== f.size) throw new Error(`${f.path} did not download fully`);
+      done += f.size || 0;
       setUpdateProgress({ phase: 'downloading', done, total, version: m.version });
-    }
+    };
+    // several at a time: most of the wait is each request's round trip, not the size
+    const queue = m.files.slice();
+    const worker = async () => {
+      while (queue.length) await one(queue.shift()!);
+    };
+    await Promise.all(Array.from({ length: PARALLEL }, worker));
+    // note the fingerprints, so the next update can copy from these files
+    await Filesystem.writeFile({
+      path: `${dir}/${HASHES}`,
+      directory: Directory.Data,
+      encoding: Encoding.UTF8,
+      data: JSON.stringify(Object.fromEntries(m.files.filter((f) => f.hash).map((f) => [f.path, f.hash]))),
+    }).catch(() => undefined);
     setUpdateProgress(null);
     // the site may have moved on to an even newer version while we downloaded: start again next time
     if ((await fetchManifest(repo)).build !== m.build) throw new Error('the site changed during the download');
