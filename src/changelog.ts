@@ -11,6 +11,16 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.31.0',
+    date: '2026-12-07',
+    title: 'Repeating bills in another currency',
+    notes: [
+      'A subscription priced in USD (or any currency) can now repeat in that currency, even when a baht card pays for it. Each payment is converted at that day’s rate, and the entry shows both amounts.',
+      'In 🔁 Repeating, tap 💱 next to the amount to choose the currency. Adding a spending in USD with “Repeat this” on keeps the USD price by itself.',
+      'What’s set aside for the next payment follows the latest converted amount.',
+    ],
+  },
+  {
     version: '1.30.5',
     date: '2026-12-07',
     title: 'A small update to try the faster downloads',

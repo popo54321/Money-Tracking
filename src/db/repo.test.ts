@@ -516,3 +516,22 @@ describe('family link stays on this phone', () => {
     expect((await db.kv.get('syncLink'))?.value).toEqual(link);
   });
 });
+
+describe('repeating entries priced in another currency', () => {
+  it('keep the USD price and convert each payment at that day’s rate', async () => {
+    const usd = { ...draft('2026-11-20'), amount: 337.4, origAmount: 10, origCurrency: 'USD' };
+    await saveNewEntry(usd, monthly, rates, 'THB', '2026-11-03');
+    const [r] = await db.recurring.toArray();
+    expect(r.origAmount).toBe(10);
+    expect(r.origCurrency).toBe('USD');
+    // the baht has weakened by the payment day
+    const later = { perUsd: { USD: 1, THB: 35 } };
+    expect(await postDueRecurring(later, 'THB', '2026-11-20')).toBe(1);
+    const [t] = await db.txs.toArray();
+    expect(t.amount).toBe(350);
+    expect(t.origAmount).toBe(10);
+    expect(t.origCurrency).toBe('USD');
+    // what's set aside follows the latest price
+    expect((await db.recurring.get(r.id))!.amount).toBe(350);
+  });
+});

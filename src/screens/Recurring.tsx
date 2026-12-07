@@ -4,6 +4,7 @@ import {
   AccountPickerButton,
   AmountField,
   CategoryGrid,
+  CurrencySheet,
   Field,
   NumberInput,
   Seg,
@@ -12,7 +13,8 @@ import {
   Sparkle,
 } from '../components/ui';
 import { fmtDate, relativeDays } from '../domain/dates';
-import { fmtMoney } from '../domain/money';
+import { decimalsFor, fmtMoney, roundTo } from '../domain/money';
+import { convert } from '../domain/fx';
 import {
   describeSchedule,
   dueToPost,
@@ -136,8 +138,13 @@ export function RecurringList() {
                   </div>
                   <div className="end">
                     <div className={`amt ${r.kind === 'income' ? 'pos' : ''}`}>
-                      {fmtMoney(r.amount, acc?.currency ?? currency)}
+                      {r.origCurrency && r.origAmount
+                        ? fmtMoney(r.origAmount, r.origCurrency)
+                        : fmtMoney(r.amount, acc?.currency ?? currency)}
                     </div>
+                    {r.origCurrency && r.origAmount && (
+                      <div className="amt2">≈ {fmtMoney(r.amount, acc?.currency ?? currency, { compact: true })}</div>
+                    )}
                     {r.freq !== 'month' && r.kind === 'expense' && (
                       <div className="amt2">
                         ≈ {fmtMoney(monthlyEquivalent(r.amount, r.freq, r.every), acc?.currency ?? currency, { compact: true })}
@@ -235,9 +242,22 @@ export function RecurringEdit({ id }: { id?: string }) {
   const set = (p: Partial<Recurring>) => setR((x) => ({ ...x, ...p }));
   const acc = data.accountById.get(r.accountId);
   const next = nextUnposted(r, r.lastPosted);
+  const [curOpen, setCurOpen] = useState(false);
+  const accCur = acc?.currency ?? currency;
+  // the price can be in another currency (a USD subscription on a THB card): converted on each payment day
+  const priceCur = r.kind !== 'transfer' && r.origCurrency ? r.origCurrency : accCur;
+  const foreign = priceCur !== accCur;
+  const inAccount = (v: number | null | undefined, from: string) => {
+    if (!v) return 0;
+    const c = convert(v, from, accCur, rates);
+    return c === null ? 0 : roundTo(c, decimalsFor(accCur));
+  };
+  const setPrice = (v: number | null) =>
+    set(foreign ? { origAmount: v ?? undefined, amount: inAccount(v, priceCur) || r.amount } : { amount: v ?? 0 });
 
   const save = async () => {
-    if (!r.amount) return toast('Type an amount 🧮');
+    if (foreign ? !r.origAmount : !r.amount) return toast('Type an amount 🧮');
+    if (foreign && !inAccount(r.origAmount, priceCur)) return toast(`No ${priceCur} rate yet: go online once to fetch rates`);
     if (!acc) return toast('Choose an account 👛');
     if (r.kind !== 'transfer' && !r.categoryId) return toast('Pick a category 🏷️');
     if (r.kind === 'transfer' && (!r.toAccountId || r.toAccountId === r.accountId)) return toast('Choose where the money goes');
@@ -263,6 +283,9 @@ export function RecurringEdit({ id }: { id?: string }) {
     }
     await saveRecurring({
       ...r,
+      ...(foreign
+        ? { amount: inAccount(r.origAmount, priceCur), origCurrency: priceCur }
+        : { origAmount: undefined, origCurrency: undefined }),
       lastPosted,
       name,
       toAmount:
@@ -291,8 +314,37 @@ export function RecurringEdit({ id }: { id?: string }) {
           <input value={r.name} onChange={(e) => set({ name: e.target.value })} placeholder="e.g. Spotify, Rent, Salary" />
         </Field>
         <Field label="Amount">
-          <AmountField value={r.amount || null} onChange={(v) => set({ amount: v })} currency={acc?.currency ?? currency} />
+          <AmountField value={(foreign ? r.origAmount : r.amount) || null} onChange={setPrice} currency={priceCur} />
         </Field>
+        {r.kind !== 'transfer' && (
+          <div className="between small mb" style={{ marginTop: -6 }}>
+            <span className="muted">
+              {foreign
+                ? `≈ ${fmtMoney(inAccount(r.origAmount, priceCur), accCur)} today · each payment uses that day’s rate`
+                : 'Charged in another currency?'}
+            </span>
+            <button className="btn sm ghost" onClick={() => setCurOpen(true)}>
+              💱 {priceCur}
+            </button>
+          </div>
+        )}
+        <CurrencySheet
+          open={curOpen}
+          onClose={() => setCurOpen(false)}
+          value={priceCur}
+          onPick={(c) => {
+            const price = foreign ? r.origAmount : r.amount;
+            if (c === accCur)
+              set({ origCurrency: undefined, origAmount: undefined, amount: inAccount(price, priceCur) || r.amount });
+            else
+              set({
+                origCurrency: c,
+                origAmount: price || undefined,
+                amount: price ? inAccount(price, c) || r.amount : r.amount,
+              });
+            setCurOpen(false);
+          }}
+        />
         <Field label={r.kind === 'income' ? 'Into account' : r.kind === 'transfer' ? 'From' : 'Paid from'}>
           <AccountPickerButton accounts={data.accounts} value={r.accountId} onChange={(v) => set({ accountId: v })} />
         </Field>

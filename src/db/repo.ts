@@ -599,6 +599,9 @@ export async function saveNewEntry(
     toAmount: kind === 'transfer' ? (draft.toAmount ?? draft.amount) : undefined,
     categoryId: draft.categoryId,
     note: draft.note?.trim() || undefined,
+    // a price in another currency repeats in that currency (not an instalment plan, which is fixed in the account's)
+    origAmount: kind !== 'transfer' && !repeat.instalments ? draft.origAmount : undefined,
+    origCurrency: kind !== 'transfer' && !repeat.instalments && draft.origAmount ? draft.origCurrency : undefined,
     freq: repeat.freq,
     every: Math.max(1, Math.floor(repeat.every || 1)),
     startDate: draft.date,
@@ -729,6 +732,18 @@ export async function postOccurrence(
   const id = `rec-${r.id}-${date}`;
   const exists = await db.txs.get(id);
   if (!exists) {
+    // a price in another currency: converted at that day's rate
+    let amount = r.instalments && r.endDate === date ? lastInstalment(r) : r.amount;
+    let foreign: { origAmount: number; origCurrency: string } | undefined;
+    const acc = r.origCurrency && r.origAmount ? await db.accounts.get(r.accountId) : undefined;
+    if (acc && r.origCurrency && r.origAmount && r.origCurrency !== acc.currency && r.kind !== 'transfer') {
+      const v = convert(r.origAmount, r.origCurrency, acc.currency, await ratesOn(date > today ? today : date, rates));
+      if (v !== null) {
+        amount = roundTo(v, decimalsFor(acc.currency));
+        foreign = { origAmount: r.origAmount, origCurrency: r.origCurrency };
+        if (Math.abs(amount - r.amount) > 0.005) await db.recurring.update(r.id, { amount });
+      }
+    }
     await saveTx(
       {
         id,
@@ -738,7 +753,8 @@ export async function postOccurrence(
         kind: r.kind,
         accountId: r.accountId,
         // an instalment plan's last payment takes up the rounding
-        amount: r.instalments && r.endDate === date ? lastInstalment(r) : r.amount,
+        amount,
+        ...foreign,
         toAccountId: r.toAccountId,
         toAmount: r.toAmount,
         categoryId: r.categoryId,
