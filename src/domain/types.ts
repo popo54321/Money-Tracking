@@ -231,6 +231,12 @@ export interface Recurring {
   toAmount?: number;
   categoryId?: string;
   note?: string;
+  /**
+   * charged in another currency (e.g. a USD subscription paid by a THB card): the price in that currency. Each
+   * payment is converted at that day's rate; `amount` keeps the latest converted amount (for what's set aside).
+   */
+  origAmount?: number;
+  origCurrency?: string;
   freq: Freq;
   every: number;
   startDate: ISODate;
