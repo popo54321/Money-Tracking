@@ -11,6 +11,16 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.30.4',
+    date: '2026-12-07',
+    title: 'Faster updates',
+    notes: [
+      'Updates download much less: only the parts of the app that changed are fetched, and the rest is reused from what’s already on your phone. A typical update is about a quarter of the size it was.',
+      'What’s left downloads several pieces at a time instead of one by one.',
+      'The first update after this one still downloads in full once; the speed-up starts from the next.',
+    ],
+  },
+  {
     version: '1.30.3',
     date: '2026-12-01',
     title: 'Owned-together capital on Investments',

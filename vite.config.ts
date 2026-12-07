@@ -31,19 +31,26 @@ function offlineServiceWorker(): Plugin {
       walk(outDir);
       const list = files.filter((f) => f !== 'sw.js' && !f.endsWith('.map')).sort();
       const hash = createHash('sha256');
-      for (const f of list) hash.update(f).update(readFileSync(join(outDir, f)));
+      // each file's own fingerprint: phones copy a file they already have instead of downloading it again
+      const fp = new Map<string, string>();
+      for (const f of list) {
+        const body = readFileSync(join(outDir, f));
+        hash.update(f).update(body);
+        fp.set(f, createHash('sha256').update(body).digest('hex').slice(0, 16));
+      }
       const version = `${pkg.version}-${hash.digest('hex').slice(0, 10)}`;
       const template = readFileSync(new URL('./src/sw-template.js', import.meta.url), 'utf8');
       const sw = template
         .replace('__VERSION__', version)
-        .replace('__FILES__', JSON.stringify(['./', ...list.map((f) => `./${f}`)], null, 2));
+        .replace('__FILES__', JSON.stringify(['./', ...list.map((f) => `./${f}`)], null, 2))
+        .replace('__HASHES__', JSON.stringify(Object.fromEntries(list.map((f) => [`./${f}`, fp.get(f)])), null, 1));
       writeFileSync(join(outDir, 'sw.js'), sw);
       // version.json: lets the Android app fetch these exact files and switch to them without a reinstall
       const manifest = {
         version: pkg.version,
         build: version,
         minNative: pkg.config.minNativeVersion,
-        files: list.map((f) => ({ path: f, size: statSync(join(outDir, f)).size })),
+        files: list.map((f) => ({ path: f, size: statSync(join(outDir, f)).size, hash: fp.get(f) })),
       };
       writeFileSync(join(outDir, 'version.json'), JSON.stringify(manifest, null, 1));
     },

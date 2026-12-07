@@ -5,8 +5,9 @@ const fake = vi.hoisted(() => {
   const files = new Map<string, number>(); // path → size
   const dirs = new Set<string>();
   const calls: string[] = [];
+  const text = new Map<string, string>(); // path → contents of files written by the app
   const state = { basePath: 'public', persisted: '', nativeVersion: '1.3.0', appVersion: '1.3.0' };
-  return { files, dirs, calls, state };
+  return { files, dirs, calls, state, text };
 });
 
 vi.mock('@capacitor/core', () => ({
@@ -38,7 +39,21 @@ vi.mock('@capacitor/filesystem', () => {
   const parent = (p: string) => p.replace(/\/[^/]*$/, '');
   return {
     Directory: { Data: 'DATA' },
+    Encoding: { UTF8: 'utf8' },
     Filesystem: {
+      copy: async ({ from, to }: { from: string; to: string }) => {
+        if (!fake.files.has(from)) throw new Error('missing');
+        fake.calls.push(`copy ${from.split('/').slice(2).join('/')}`);
+        fake.files.set(to, fake.files.get(from)!);
+      },
+      writeFile: async ({ path, data }: { path: string; data: string }) => {
+        fake.files.set(path, data.length);
+        fake.text.set(path, data);
+      },
+      readFile: async ({ path }: { path: string }) => {
+        if (!fake.text.has(path)) throw new Error('missing');
+        return { data: fake.text.get(path)! };
+      },
       mkdir: async ({ path }: { path: string }) => {
         fake.dirs.add(path);
       },
@@ -96,6 +111,7 @@ const load = async () => {
 describe('Android: new app files without reinstalling', () => {
   beforeEach(() => {
     fake.files.clear();
+    fake.text.clear();
     fake.dirs.clear();
     fake.calls.length = 0;
     Object.assign(fake.state, { basePath: 'public', persisted: '', nativeVersion: '1.3.0', appVersion: '1.3.0' });
@@ -111,6 +127,30 @@ describe('Android: new app files without reinstalling', () => {
     expect(fake.calls).toContain('get https://popo54321.github.io/Money-Tracking/assets/index-abc.js');
     expect(fake.state.basePath).toBe('/data/user/0/app/files/web/1.4.0-abc');
     expect(JSON.parse(store.get('autoUpdate.trying')!)).toEqual({ build: '1.4.0-abc', version: '1.4.0' });
+  });
+
+  it('copies files that have not changed from the files in use, and downloads only the rest', async () => {
+    const withHashes = (version: string, jsHash: string) => ({
+      ...manifest(version),
+      files: Object.entries(sizes).map(([path, size]) => ({ path, size, hash: path.endsWith('.js') ? jsHash : `h-${path}` })),
+    });
+    served = withHashes('1.4.0', 'js1');
+    let u = await load();
+    expect(await u.checkNativeUpdate('popo54321/Money-Tracking', true)).toBe('ready');
+    await new Promise((r) => setTimeout(r, 0));
+    expect(fake.state.basePath).toContain('/web/1.4.0-abc');
+    // a newer version where only the script changed
+    fake.state.appVersion = '1.4.0';
+    fake.calls.length = 0;
+    served = { ...withHashes('1.5.0', 'js2') };
+    u = await load();
+    expect(await u.checkNativeUpdate('popo54321/Money-Tracking', true)).toBe('ready');
+    expect(fake.calls.filter((c) => c.startsWith('get'))).toEqual([
+      'get https://popo54321.github.io/Money-Tracking/assets/index-abc.js',
+    ]);
+    expect(fake.calls.filter((c) => c.startsWith('copy')).sort()).toEqual(['copy icons/icon-192.png', 'copy index.html']);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(fake.state.basePath).toContain('/web/1.5.0-abc');
   });
 
   it('waits while something is open, and switches at the next quiet moment', async () => {
