@@ -11,6 +11,12 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.30.5',
+    date: '2026-12-07',
+    title: 'A small update to try the faster downloads',
+    notes: ['Nothing new to see: this update only fetches the few parts of the app that changed, so it should arrive quickly.'],
+  },
+  {
     version: '1.30.4',
     date: '2026-12-07',
     title: 'Faster updates',
