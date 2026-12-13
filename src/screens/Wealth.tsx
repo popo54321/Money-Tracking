@@ -7,7 +7,7 @@ import { BalanceSheet } from '../components/BalanceSheet';
 import { coOwnStatus } from '../domain/coown';
 import { canChangeAmounts, useMyPhone } from '../state/me';
 import { BAHT_WEIGHT_GRAMS } from '../domain/fx';
-import { fmtMoney, fmtNumber } from '../domain/money';
+import { fmtMoney, fmtNumber, UNIT_DECIMALS } from '../domain/money';
 import type { Account } from '../domain/types';
 import { holdingStatus, isBtcAccount, isGoldAccount, type HoldingStatus } from '../domain/wealth';
 import { db } from '../db/db';
@@ -187,7 +187,8 @@ function InvestmentsCard({ rows }: { rows: { account: Account; status: Investmen
                   </div>
                   {a.capital?.units && Math.abs(st.capital - a.capital.amount) < 0.005 && (
                     <div className="tiny muted">
-                      {fmtNumber(a.capital.units, 6, 0)} units · avg cost {fmtMoney(st.capital / a.capital.units, a.currency)}
+                      {fmtNumber(a.capital.units, UNIT_DECIMALS, 0)} units · avg cost{' '}
+                      {fmtMoney(st.capital / a.capital.units, a.currency)}
                     </div>
                   )}
                   {a.coOwn &&

@@ -2,9 +2,27 @@
 
 const ZERO_DECIMALS = new Set(['JPY', 'KRW', 'VND', 'IDR', 'LAK', 'KHR', 'MMK', 'CLP', 'ISK', 'HUF', 'TWD', 'UGX', 'PYG']);
 
+/** Decimals for a number of shares or other units: brokers sell fractions of a share down to many decimals. */
+export const UNIT_DECIMALS = 8;
+
+let isoCodes: Set<string> | null = null;
+/**
+ * True for a unit name typed for a "Gold / units" account (e.g. a share's ticker), rather than a currency.
+ * baht-weight gold keeps two decimals, as before.
+ */
+export function isUnitLabel(code: string): boolean {
+  if (!code || code === 'BTC' || code === 'baht-weight') return false;
+  if (!isoCodes) {
+    const list = typeof Intl.supportedValuesOf === 'function' ? Intl.supportedValuesOf('currency') : [];
+    isoCodes = new Set(list);
+  }
+  return isoCodes.size > 0 ? !isoCodes.has(code) : !/^[A-Z]{3}$/.test(code);
+}
+
 export function decimalsFor(currency: string): number {
   if (currency === 'BTC') return 8;
   if (ZERO_DECIMALS.has(currency)) return 0;
+  if (isUnitLabel(currency)) return UNIT_DECIMALS;
   return 2;
 }
 
@@ -63,7 +81,12 @@ export interface FmtOpts {
 export function fmtMoney(x: number | null | undefined, currency: string, opts: FmtOpts = {}): string {
   if (x === null || x === undefined || !Number.isFinite(x)) return '—';
   const dp = opts.dp ?? decimalsFor(currency);
-  const minDp = opts.compact && Math.abs(roundTo(x, dp) % 1) < 1e-9 ? 0 : currency === 'BTC' ? Math.min(dp, 8) : dp;
+  const minDp =
+    (opts.compact && Math.abs(roundTo(x, dp) % 1) < 1e-9) || (opts.dp === undefined && isUnitLabel(currency))
+      ? 0
+      : currency === 'BTC'
+        ? Math.min(dp, 8)
+        : dp;
   const abs = nf(minDp, dp).format(Math.abs(roundTo(x, dp)));
   const neg = roundTo(x, dp) < 0;
   const signStr = neg ? '-' : opts.sign && x > 0 ? '+' : '';

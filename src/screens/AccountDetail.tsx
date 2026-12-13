@@ -11,7 +11,7 @@ import { accountValue, walletsValue } from '../domain/balances';
 import { investmentStatus, isInvestmentAccount } from '../domain/investments';
 import { coOwnStatus } from '../domain/coown';
 import { useMyPhone } from '../state/me';
-import { fmtNumber } from '../domain/money';
+import { fmtNumber, UNIT_DECIMALS } from '../domain/money';
 import { convert } from '../domain/fx';
 import { cardStatus } from '../domain/creditCard';
 import { fmtAgo, fmtDate, relativeDays } from '../domain/dates';
@@ -49,7 +49,7 @@ function CoOwnCard({ account }: { account: Account }) {
               put in {fmtMoney(s.capital, cur, { compact: true })} · {fmtNumber(s.part * 100, 1, 0)}% of it
               {st.realUnits && s.units > 0 && (
                 <div>
-                  {fmtNumber(s.units, 4, 0)} units · cost {fmtMoney(s.capital / s.units, cur)} per unit
+                  {fmtNumber(s.units, UNIT_DECIMALS, 0)} units · cost {fmtMoney(s.capital / s.units, cur)} per unit
                 </div>
               )}
             </div>

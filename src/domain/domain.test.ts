@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { evaluate } from './calculator';
 import { addMonthKey, monthEnd, relativeDays } from './dates';
-import { allocate, fmtMoney, roundTo, sum } from './money';
+import { allocate, decimalsFor, fmtMoney, roundTo, sum } from './money';
 import { convert, withBtc } from './fx';
 import { accountValue, balanceOf, balancesByAccount, netWorth } from './balances';
 import { dueToPost, monthlyEquivalent, nextUnposted, occurrence, occurrencesBetween } from './recurring';
@@ -64,6 +64,16 @@ describe('money', () => {
     expect(fmtMoney(-12, 'USD')).toBe('-$12.00');
     expect(fmtMoney(0.0051, 'BTC')).toBe('0.00510000 BTC');
     expect(fmtMoney(3, 'baht-weight')).toBe('3.00 baht-weight');
+  });
+  it('keeps fractions of a share to many decimals, prices to two', () => {
+    expect(decimalsFor('VOO')).toBe(8);
+    expect(decimalsFor('NVDA shares')).toBe(8);
+    expect(decimalsFor('USD')).toBe(2);
+    expect(decimalsFor('baht-weight')).toBe(2);
+    expect(roundTo(0.12345678, decimalsFor('VOO'))).toBe(0.12345678);
+    expect(fmtMoney(0.12345678, 'VOO')).toBe('0.12345678 VOO');
+    expect(fmtMoney(12.5, 'VOO')).toBe('12.5 VOO');
+    expect(fmtMoney(3, 'VOO')).toBe('3 VOO');
   });
   it('allocates so the parts add up exactly', () => {
     const parts = allocate(100, [1, 1, 1], 2);
