@@ -192,16 +192,22 @@ function InvestmentsCard({ rows }: { rows: { account: Account; status: Investmen
                     </div>
                   )}
                   {a.coOwn &&
-                    coOwnStatus(a, data.txs, data.categoryById, me?.id ?? a.shared?.ownerDevice ?? '').shares.map((s) => (
-                      <div key={s.id} className="tiny">
-                        👤 {s.name}
-                        {s.id === me?.id ? ' (me)' : ''}: {fmtMoney(s.value, a.currency, { compact: true })} ·{' '}
-                        <span className={s.profit >= 0 ? 'pos' : 'neg'}>
-                          {fmtMoney(s.profit, a.currency, { compact: true, sign: true })}
-                          {s.profitPct !== null ? ` (${fmtNumber(s.profitPct * 100, 1, 1)}%)` : ''}
-                        </span>
-                      </div>
-                    ))}
+                    (() => {
+                      const co = coOwnStatus(a, data.txs, data.categoryById, me?.id ?? a.shared?.ownerDevice ?? '');
+                      return co.shares.map((s) => (
+                        <div key={s.id} className="tiny">
+                          👤 {s.name}
+                          {s.id === me?.id ? ' (me)' : ''}: {fmtMoney(s.value, a.currency, { compact: true })} ·{' '}
+                          <span className={s.profit >= 0 ? 'pos' : 'neg'}>
+                            {fmtMoney(s.profit, a.currency, { compact: true, sign: true })}
+                            {s.profitPct !== null ? ` (${fmtNumber(s.profitPct * 100, 1, 1)}%)` : ''}
+                          </span>
+                          {co.realUnits && s.units > 0 && (
+                            <span className="muted"> · {fmtNumber(s.units, UNIT_DECIMALS, 0)} units</span>
+                          )}
+                        </div>
+                      ));
+                    })()}
                 </button>
                 <div style={{ textAlign: 'right' }}>
                   <div className="small bold nowrap">{fmtMoney(st.value, a.currency, { compact: true })}</div>

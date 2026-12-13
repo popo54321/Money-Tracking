@@ -11,6 +11,16 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.31.2',
+    date: '2026-12-13',
+    title: 'Units on the Investments page',
+    notes: [
+      'An investment owned together now shows how many units each person holds on the Investments page.',
+      'The “Each person’s part” sheet fills in what each person has put in, and shows what their part is worth now, instead of blank boxes.',
+      'When you log money for an account owned together, “Worth just before” starts at the account’s value now, so you only change it if it moved.',
+    ],
+  },
+  {
     version: '1.31.1',
     date: '2026-12-13',
     title: 'Fractions of a share',
