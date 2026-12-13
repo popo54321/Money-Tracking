@@ -744,7 +744,8 @@ function PartsButton({ account }: { account: Account }) {
       const u = st.realUnits && s ? s.units : undefined;
       r[id] = {
         units: u !== undefined ? Math.round(u * 10 ** UNIT_DECIMALS) / 10 ** UNIT_DECIMALS : null,
-        paid: u !== undefined && s ? Math.round(s.capital * 100) / 100 : null,
+        // what they put in is known even before their units are typed, so the cost per unit fills in as soon as they are
+        paid: s ? Math.round(s.capital * 100) / 100 : null,
         capital: s ? Math.round(s.capital * 100) / 100 : 0,
         value: s ? Math.round(s.value * 100) / 100 : 0,
       };
@@ -806,6 +807,12 @@ function PartsButton({ account }: { account: Account }) {
               <b className="small">{name}</b>
               {mode === 'units' ? (
                 <>
+                  {u <= 0 && (r.capital || r.value) ? (
+                    <div className="tiny muted">
+                      Now: put in {fmtMoney(r.capital ?? 0, cur)} · worth {fmtMoney(r.value ?? 0, cur)}. Type the units from your
+                      broker’s app.
+                    </div>
+                  ) : null}
                   <UnitsCost
                     value={{ units: r.units, capital: r.paid }}
                     onChange={(h) => setRows((all) => ({ ...all, [id]: { ...all[id], units: h.units, paid: h.capital } }))}

@@ -633,7 +633,11 @@ export function Entry({ route }: { route: EntryRoute }) {
                 label="Worth just before (optional)"
                 hint={`So each person’s part is fair: type what ${coAcc.name} was worth right before this, if it moved since its last update (now ${fmtMoney(data.balances.get(coAcc.id) ?? 0, coAcc.currency)}).`}
               >
-                <AmountField value={worthBefore} onChange={setWorthBefore} currency={coAcc.currency} placeholder="Same as now" />
+                <AmountField
+                  value={worthBefore ?? data.balances.get(coAcc.id) ?? 0}
+                  onChange={setWorthBefore}
+                  currency={coAcc.currency}
+                />
               </Field>
             )}
           </div>
