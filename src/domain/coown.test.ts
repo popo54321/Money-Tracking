@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { coOwnStatus } from './coown';
+import { coOwnStatus, restOfParts } from './coown';
 import type { Account, Tx } from './types';
 
 const acc: Account = {
@@ -116,5 +116,19 @@ describe('parts set as units from a broker', () => {
     expect(popo.capital).toBeCloseTo(1120);
     expect(qiqi.units).toBeCloseTo(50);
     expect(qiqi.value).toBeCloseTo(600);
+  });
+});
+
+describe('the last person’s part in the parts sheet', () => {
+  it('gets the units and paid that are left', () => {
+    const rest = restOfParts([{ units: 2.5, paid: 240 }], { value: 1000, unitPrice: 100, paid: 900 });
+    expect(rest).toEqual({ units: 7.5, paid: 660 });
+  });
+  it('never goes below zero, and needs a price', () => {
+    expect(restOfParts([{ units: 20, paid: 5000 }], { value: 1000, unitPrice: 100, paid: 900 })).toEqual({ units: 0, paid: 0 });
+    expect(restOfParts([{ units: 1, paid: 1 }], { value: 1000, unitPrice: 0, paid: 900 })).toBeNull();
+  });
+  it('keeps fractions of a unit', () => {
+    expect(restOfParts([{ units: 0.12345678, paid: null }], { value: 100, unitPrice: 50, paid: 0 })?.units).toBe(1.87654322);
   });
 });

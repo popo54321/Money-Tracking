@@ -30,7 +30,7 @@ import { accountEmoji } from '../ui/emoji';
 import { BalanceSheet } from '../components/BalanceSheet';
 import { isInvestmentAccount } from '../domain/investments';
 import { canChangeAmounts } from '../state/me';
-import { coOwnStatus } from '../domain/coown';
+import { coOwnStatus, restOfParts } from '../domain/coown';
 import { UnitsCost } from '../components/UnitsCost';
 import { getLink, loadFamily, shareAccount, type Family } from '../services/sync';
 
@@ -734,6 +734,10 @@ export function PartsButton({
   type Row = { units: number | null; paid: number | null; capital: number | null; value: number | null };
   const [rows, setRows] = useState<Record<string, Row>>({});
   const [mode, setMode] = useState<'units' | 'amounts'>('units');
+  // today's price per unit and all that went in, so the last person's part can be worked out from what's left
+  const [priceNow, setPriceNow] = useState<number | null>(null);
+  const [allPaid, setAllPaid] = useState(0);
+  const [typedBy, setTypedBy] = useState<string[]>([]);
   const cur = account.currency;
   const bal = data.balances.get(account.id) ?? 0;
   const owners = Object.entries(account.coOwn?.owners ?? {});
@@ -757,8 +761,30 @@ export function PartsButton({
       };
     }
     setMode(anyUnits || !account.coOwn?.start ? 'units' : 'amounts');
+    setPriceNow(st.realUnits && st.unitPrice > 0 ? st.unitPrice : null);
+    setAllPaid(st.shares.reduce((x, s) => x + s.capital, 0));
+    setTypedBy([]);
     setRows(r);
     setOpen(true);
+  };
+  /** with one person left untouched, they get the units and paid that are left */
+  const fillRest = (all: Record<string, Row>, typed: string[], price: number | null) => {
+    const left = owners.map(([o]) => o).filter((o) => !typed.includes(o));
+    if (left.length !== 1 || !price) return all;
+    const rest = restOfParts(
+      owners.filter(([o]) => o !== left[0]).map(([o]) => all[o] ?? { units: null, paid: null }),
+      { value: bal, unitPrice: price, paid: allPaid },
+    );
+    return rest ? { ...all, [left[0]]: { ...all[left[0]], ...rest } } : all;
+  };
+  const changeHolding = (id: string, h: { units: number | null; capital: number | null }) => {
+    const typed = typedBy.includes(id) ? typedBy : [...typedBy, id];
+    setTypedBy(typed);
+    setRows((all) => fillRest({ ...all, [id]: { ...all[id], units: h.units, paid: h.capital } }, typed, priceNow));
+  };
+  const changePrice = (p: number) => {
+    setPriceNow(p);
+    setRows((all) => fillRest(all, typedBy, p));
   };
   const set = (id: string, k: keyof Row, v: number | null) => setRows({ ...rows, [id]: { ...rows[id], [k]: v } });
   const allUnits = Object.values(rows).reduce((x, r) => x + Math.max(0, r.units ?? 0), 0);
@@ -806,6 +832,18 @@ export function PartsButton({
             { v: 'amounts', label: 'Amounts' },
           ]}
         />
+        {mode === 'units' && (
+          <Field
+            label="Price per unit now"
+            hint={
+              priceNow
+                ? `${fmtNumber(bal / priceNow, UNIT_DECIMALS, 0)} units in all. Type everyone’s units but one, and the last person gets what’s left, with the rest of what was paid.`
+                : 'From your broker’s app. With it, the last person’s units and cost are worked out from what’s left.'
+            }
+          >
+            <AmountField value={priceNow} onChange={changePrice} currency={cur} />
+          </Field>
+        )}
         <div className="tiny muted mb mt">
           {mode === 'units'
             ? 'Copy from your broker’s app: how many units (shares) each person holds, and their average cost per unit.'
@@ -829,7 +867,7 @@ export function PartsButton({
                   ) : null}
                   <UnitsCost
                     value={{ units: r.units, capital: r.paid }}
-                    onChange={(h) => setRows((all) => ({ ...all, [id]: { ...all[id], units: h.units, paid: h.capital } }))}
+                    onChange={(h) => changeHolding(id, h)}
                     currency={cur}
                     name={name}
                   />

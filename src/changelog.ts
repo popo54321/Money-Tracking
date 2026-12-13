@@ -13,9 +13,10 @@ export const CHANGELOG: ChangeEntry[] = [
   {
     version: '1.31.3',
     date: '2026-12-13',
-    title: 'The 💰 button on investments owned together',
+    title: 'Easier parts for investments owned together',
     notes: [
       'An investment owned together has its 💰 button back on the Investments page. It opens “Each person’s part”, where you set what each person put in and the units they hold.',
+      'In “Each person’s part”, type the price per unit now (it starts at the last known price). Type everyone’s units but one, and the last person gets the units that are left, with the rest of what was paid, so their cost per unit is worked out too.',
     ],
   },
   {
