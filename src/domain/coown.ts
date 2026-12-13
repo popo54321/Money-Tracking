@@ -111,3 +111,21 @@ export function coOwnStatus(account: Account, txs: Tx[], categories: Map<string,
   const realUnits = Object.values(start?.parts ?? {}).some((x) => (x.units ?? 0) > 0);
   return { value, unitPrice: p, realUnits, shares };
 }
+
+/**
+ * In the "each person's part" sheet: once every owner but one has their units and cost typed, the last one holds
+ * whatever is left of the account at today's price per unit, and paid whatever is left of what went in.
+ */
+export function restOfParts(
+  typed: { units: number | null; paid: number | null }[],
+  account: { value: number; unitPrice: number; paid: number },
+): { units: number; paid: number } | null {
+  if (!(account.unitPrice > 0)) return null;
+  const units = typed.reduce((x, t) => x + Math.max(0, t.units ?? 0), 0);
+  const paid = typed.reduce((x, t) => x + Math.max(0, t.paid ?? 0), 0);
+  const left = Math.max(0, account.value / account.unitPrice - units);
+  return {
+    units: Math.round(left * 1e8) / 1e8,
+    paid: Math.round(Math.max(0, account.paid - paid) * 100) / 100,
+  };
+}
