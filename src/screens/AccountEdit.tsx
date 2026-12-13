@@ -721,7 +721,13 @@ function ShareCard({ account }: { account: Account }) {
  * how many units each person holds and their average cost per unit. Their part of today's value is their share of all
  * units; their capital is units × cost. Or type the amounts straight in.
  */
-function PartsButton({ account }: { account: Account }) {
+export function PartsButton({
+  account,
+  small,
+}: {
+  account: Account;
+  /** just a 💰 button, for the Investments list */ small?: boolean;
+}) {
   const { toast } = useApp();
   const data = useData();
   const [open, setOpen] = useState(false);
@@ -776,10 +782,18 @@ function PartsButton({ account }: { account: Account }) {
   };
   return (
     <>
-      <button className="btn block mt" onClick={start}>
-        ✏️ Set each person’s part
-      </button>
-      <div className="tiny muted mt">For money already in the account. Money put in after this buys that person’s part.</div>
+      {small ? (
+        <button className="btn sm ghost" onClick={start} aria-label={`Each person’s part of ${account.name}`}>
+          💰
+        </button>
+      ) : (
+        <>
+          <button className="btn block mt" onClick={start}>
+            ✏️ Set each person’s part
+          </button>
+          <div className="tiny muted mt">For money already in the account. Money put in after this buys that person’s part.</div>
+        </>
+      )}
       <Sheet open={open} onClose={() => setOpen(false)} title="👥 Each person’s part">
         <div className="small mb">
           In the account now: <b>{fmtMoney(bal, cur)}</b>

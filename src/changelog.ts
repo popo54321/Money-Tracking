@@ -11,6 +11,14 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.31.3',
+    date: '2026-12-13',
+    title: 'The 💰 button on investments owned together',
+    notes: [
+      'An investment owned together has its 💰 button back on the Investments page. It opens “Each person’s part”, where you set what each person put in and the units they hold.',
+    ],
+  },
+  {
     version: '1.31.2',
     date: '2026-12-13',
     title: 'Units on the Investments page',

@@ -5,6 +5,7 @@ import { accountValue } from '../domain/balances';
 import { investmentStatus, isInvestmentAccount, type InvestmentStatus } from '../domain/investments';
 import { BalanceSheet } from '../components/BalanceSheet';
 import { coOwnStatus } from '../domain/coown';
+import { PartsButton } from './AccountEdit';
 import { canChangeAmounts, useMyPhone } from '../state/me';
 import { BAHT_WEIGHT_GRAMS } from '../domain/fx';
 import { fmtMoney, fmtNumber, UNIT_DECIMALS } from '../domain/money';
@@ -218,6 +219,7 @@ function InvestmentsCard({ rows }: { rows: { account: Account; status: Investmen
                       </button>
                     )}
                     {/* shared with you: the phone that shares it sets what was put in */}
+                    {a.coOwn && (!a.shared || a.shared.mine) && <PartsButton account={a} small />}
                     {(!a.shared || a.shared.mine) && !a.coOwn && (
                       <button
                         className="btn sm ghost"
