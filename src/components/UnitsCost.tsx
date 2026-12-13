@@ -2,7 +2,7 @@
 // average cost per unit). Buys can be added one by one, e.g. a limit order filled in three parts, instead of adding
 // them up by hand.
 import { useState } from 'react';
-import { fmtMoney, fmtNumber } from '../domain/money';
+import { fmtMoney, fmtNumber, UNIT_DECIMALS } from '../domain/money';
 import { AmountField, Field, NumberInput } from './ui';
 
 export interface Holding {
@@ -30,7 +30,7 @@ function BuyForm({ currency, onAdd }: { currency: string; onAdd: (units: number,
           ? Math.round(u * p * 100) / 100
           : missing === 'units'
             ? p > 0
-              ? Math.round((s / p) * 1e6) / 1e6
+              ? Math.round((s / p) * 10 ** UNIT_DECIMALS) / 10 ** UNIT_DECIMALS
               : null
             : u > 0
               ? Math.round((s / u) * 10000) / 10000
@@ -140,7 +140,7 @@ export function UnitsCost({
       {buys.map((b, i) => (
         <div key={i} className="between small">
           <span className="pos">
-            ＋ {fmtNumber(b.units, 6, 0)} units at {fmtMoney(b.spent / b.units, currency)}
+            ＋ {fmtNumber(b.units, UNIT_DECIMALS, 0)} units at {fmtMoney(b.spent / b.units, currency)}
           </span>
           <span>
             <b>{fmtMoney(b.spent, currency)}</b>{' '}

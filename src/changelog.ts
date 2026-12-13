@@ -11,6 +11,15 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.31.1',
+    date: '2026-12-13',
+    title: 'Fractions of a share',
+    notes: [
+      'Numbers of shares now keep up to 8 decimals, so a fractional buy like 0.12345678 of a share is saved and shown in full. Prices stay at two decimals.',
+      'This covers a “Gold / units” account named after a share, setting its new balance, and the units in an investment owned together.',
+    ],
+  },
+  {
     version: '1.31.0',
     date: '2026-12-07',
     title: 'Repeating bills in another currency',

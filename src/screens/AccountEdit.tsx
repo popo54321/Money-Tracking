@@ -12,7 +12,7 @@ import {
 } from '../components/ui';
 import { deleteEffects, isLiquid, walletsByAccount } from '../domain/balances';
 import { accountGroupsOf, ACCOUNT_TYPES, WALLET_TYPES, type Account, type AccountType } from '../domain/types';
-import { fmtMoney, fmtNumber } from '../domain/money';
+import { fmtMoney, fmtNumber, UNIT_DECIMALS } from '../domain/money';
 import { convert } from '../domain/fx';
 import { db, uid } from '../db/db';
 import {
@@ -743,7 +743,7 @@ function PartsButton({ account }: { account: Account }) {
       // today's units and average cost (top-ups since the parts were set included)
       const u = st.realUnits && s ? s.units : undefined;
       r[id] = {
-        units: u !== undefined ? Math.round(u * 1e6) / 1e6 : null,
+        units: u !== undefined ? Math.round(u * 10 ** UNIT_DECIMALS) / 10 ** UNIT_DECIMALS : null,
         paid: u !== undefined && s ? Math.round(s.capital * 100) / 100 : null,
         capital: s ? Math.round(s.capital * 100) / 100 : 0,
         value: s ? Math.round(s.value * 100) / 100 : 0,
@@ -856,8 +856,8 @@ function PartsButton({ account }: { account: Account }) {
         {mode === 'units' ? (
           allUnits > 0 && (
             <div className="tiny muted mt">
-              {fmtNumber(allUnits, 6, 0)} units in all · price now {fmtMoney(price, cur)} per unit (the balance ÷ all units). If
-              your broker shows a different price, update the account’s value first.
+              {fmtNumber(allUnits, UNIT_DECIMALS, 0)} units in all · price now {fmtMoney(price, cur)} per unit (the balance ÷ all
+              units). If your broker shows a different price, update the account’s value first.
             </div>
           )
         ) : (
