@@ -844,6 +844,12 @@ export function PartsButton({
             <AmountField value={priceNow} onChange={changePrice} currency={cur} />
           </Field>
         )}
+        {mode === 'units' && priceNow && owners.length - typedBy.length > 1 && bal / priceNow - allUnits > 1e-8 && (
+          <div className="tiny muted">
+            Not given to anyone yet: {fmtNumber(bal / priceNow - allUnits, UNIT_DECIMALS, 0)} units. Type each person until one is
+            left, and they get the rest.
+          </div>
+        )}
         <div className="tiny muted mb mt">
           {mode === 'units'
             ? 'Copy from your broker’s app: how many units (shares) each person holds, and their average cost per unit.'
@@ -857,6 +863,11 @@ export function PartsButton({
           return (
             <div key={id} className="card flat">
               <b className="small">{name}</b>
+              {mode === 'units' &&
+                priceNow &&
+                typedBy.length > 0 &&
+                owners.length - typedBy.length === 1 &&
+                !typedBy.includes(id) && <div className="tiny muted">Worked out from what’s left. Type here to change it.</div>}
               {mode === 'units' ? (
                 <>
                   {u <= 0 && (r.capital || r.value) ? (
