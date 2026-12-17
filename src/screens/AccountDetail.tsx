@@ -65,7 +65,8 @@ function CoOwnCard({ account }: { account: Account }) {
       ))}
       {st.realUnits && st.unitPrice > 0 && <div className="tiny muted">Price now {fmtMoney(st.unitPrice, cur)} per unit</div>}
       <div className="tiny muted">
-        Money put in buys that person’s part at the day’s price; growth and dividends are shared by part.
+        Money put in buys that person’s part at the day’s price, and money taken out sells it. One move can be shared between
+        people. Growth and dividends are shared by part.
       </div>
     </div>
   );

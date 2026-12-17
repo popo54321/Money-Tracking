@@ -11,6 +11,17 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.32.0',
+    date: '2026-12-17',
+    title: 'Share one move between people',
+    notes: [
+      'For an investment owned together, “Whose money is this?” now lets you pick more than one person. Type how much is each person’s; type everyone’s but one, and the last person gets the rest.',
+      'It works both ways: money put in buys each person’s units at the same price, and money taken out sells each person’s own units, keeping their cost per unit.',
+      'Editing an old move shows its split again, so you can change it.',
+      '“Each person’s part” is now only for the money that was in the account before it was owned together. Its “＋ Add a buy” button is gone: log buys and sells as moves, and each person’s part updates by itself.',
+    ],
+  },
+  {
     version: '1.31.3',
     date: '2026-12-13',
     title: 'Easier parts for investments owned together',

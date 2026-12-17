@@ -815,12 +815,19 @@ export function PartsButton({
       ) : (
         <>
           <button className="btn block mt" onClick={start}>
-            ✏️ Set each person’s part
+            ✏️ Set starting parts (one-off)
           </button>
-          <div className="tiny muted mt">For money already in the account. Money put in after this buys that person’s part.</div>
+          <div className="tiny muted mt">
+            Only for money that was in the account before it was owned together. After that, log money in and out as moves and
+            pick whose money it is: each person’s part updates by itself.
+          </div>
         </>
       )}
       <Sheet open={open} onClose={() => setOpen(false)} title="👥 Each person’s part">
+        <div className="tiny muted mb">
+          Only needed once, for money that was in the account before it was owned together. After that, log money in and out as
+          moves and pick whose money it is: each person’s part updates by itself.
+        </div>
         <div className="small mb">
           In the account now: <b>{fmtMoney(bal, cur)}</b>
         </div>
@@ -881,6 +888,7 @@ export function PartsButton({
                     onChange={(h) => changeHolding(id, h)}
                     currency={cur}
                     name={name}
+                    buys={false}
                   />
                   {u > 0 && (
                     <div className="small">
