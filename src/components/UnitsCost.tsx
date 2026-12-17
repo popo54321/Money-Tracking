@@ -77,12 +77,15 @@ export function UnitsCost({
   currency,
   name,
   unitsOptional = false,
+  buys: canBuy = true,
 }: {
   value: Holding;
   onChange: (h: Holding) => void;
   currency: string;
   name?: string;
   unitsOptional?: boolean;
+  /** offer "＋ Add a buy" (not where buys are logged as moves instead) */
+  buys?: boolean;
 }) {
   const [adding, setAdding] = useState(false);
   const [buys, setBuys] = useState<{ units: number; spent: number }[]>([]);
@@ -150,7 +153,7 @@ export function UnitsCost({
           </span>
         </div>
       ))}
-      {adding ? (
+      {!canBuy ? null : adding ? (
         <BuyForm currency={currency} onAdd={add} />
       ) : (
         <button className="btn sm ghost mt" onClick={() => setAdding(true)}>

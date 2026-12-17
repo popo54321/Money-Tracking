@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { coOwnStatus, restOfParts } from './coown';
+import { coOwnStatus, restOfParts, splitBetween } from './coown';
 import type { Account, Tx } from './types';
 
 const acc: Account = {
@@ -63,6 +63,105 @@ describe('an investment owned together', () => {
     expect(popo.value).toBeCloseTo(17600);
     expect(qiqi.value).toBeCloseTo(8800);
     expect(qiqi.capital).toBeCloseTo(8000);
+  });
+});
+
+describe('one move shared between people', () => {
+  // real units: Popo 100, Qiqi 50, price 12 (account worth 1,800)
+  const a: Account = {
+    ...acc,
+    openingBalance: 1800,
+    coOwn: {
+      editors: 'all',
+      owners: { popo: 'Popo', qiqi: 'Qiqi' },
+      start: {
+        at: 5,
+        parts: { popo: { capital: 1000, value: 1200, units: 100 }, qiqi: { capital: 600, value: 600, units: 50 } },
+      },
+    },
+  };
+  const get = (s: ReturnType<typeof coOwnStatus>, id: string) => s.shares.find((x) => x.id === id)!;
+  it('buys each person’s units at the same price', () => {
+    const txs = [
+      t({
+        toAccountId: 'f',
+        amount: 600,
+        toAmount: 600,
+        forWhom: 'popo',
+        forWhomParts: [
+          { id: 'popo', amount: 360 },
+          { id: 'qiqi', amount: 240 },
+        ],
+        createdAt: 11,
+        updatedAt: 11,
+      }),
+    ];
+    const s = coOwnStatus(a, txs, new Map(), 'popo');
+    expect(get(s, 'popo').units).toBeCloseTo(130);
+    expect(get(s, 'popo').capital).toBeCloseTo(1360);
+    expect(get(s, 'qiqi').units).toBeCloseTo(70);
+    expect(get(s, 'qiqi').capital).toBeCloseTo(840);
+    expect(s.unitPrice).toBeCloseTo(12);
+  });
+  it('sells each person’s units, keeping their cost per unit', () => {
+    const txs = [
+      t({
+        accountId: 'f',
+        toAccountId: 'bank',
+        amount: 840,
+        toAmount: 840,
+        forWhom: 'popo',
+        forWhomParts: [
+          { id: 'popo', amount: 600 },
+          { id: 'qiqi', amount: 240 },
+        ],
+        createdAt: 11,
+        updatedAt: 11,
+      }),
+    ];
+    const s = coOwnStatus(a, txs, new Map(), 'popo');
+    expect(get(s, 'popo').units).toBeCloseTo(50);
+    expect(get(s, 'popo').capital).toBeCloseTo(500); // cost per unit stays 10
+    expect(get(s, 'qiqi').units).toBeCloseTo(30);
+    expect(get(s, 'qiqi').capital).toBeCloseTo(360); // cost per unit stays 12
+    expect(s.value).toBeCloseTo(960);
+  });
+  it('never sells more units than a person holds', () => {
+    const txs = [
+      t({
+        accountId: 'f',
+        toAccountId: 'bank',
+        amount: 1200,
+        toAmount: 1200,
+        forWhom: 'popo',
+        forWhomParts: [
+          { id: 'popo', amount: 0.01 },
+          { id: 'qiqi', amount: 1199.99 },
+        ],
+        createdAt: 11,
+        updatedAt: 11,
+      }),
+    ];
+    const s = coOwnStatus(a, txs, new Map(), 'popo');
+    expect(get(s, 'qiqi').units).toBe(0);
+    expect(get(s, 'qiqi').capital).toBe(0);
+  });
+  it('with no split, all of it is the one person’s', () => {
+    const txs = [t({ toAccountId: 'f', amount: 120, toAmount: 120, forWhom: 'qiqi', createdAt: 11, updatedAt: 11 })];
+    const s = coOwnStatus(a, txs, new Map(), 'popo');
+    expect(get(s, 'qiqi').units).toBeCloseTo(60);
+    expect(get(s, 'popo').units).toBeCloseTo(100);
+  });
+});
+
+describe('typing a shared move', () => {
+  it('gives the one person not typed the rest', () => {
+    expect(splitBetween(['popo', 'qiqi'], { popo: 600 }, 1000)).toEqual({ amounts: { popo: 600, qiqi: 400 }, left: 0 });
+  });
+  it('says what is not given yet, or too much', () => {
+    expect(splitBetween(['a', 'b', 'c'], { a: 100 }, 1000).left).toBe(900);
+    expect(splitBetween(['a', 'b'], { a: 1200 }, 1000)).toEqual({ amounts: { a: 1200, b: null }, left: -200 });
+    expect(splitBetween(['a', 'b'], { a: 300, b: 300 }, 1000).left).toBe(400);
   });
 });
 

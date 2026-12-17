@@ -173,6 +173,11 @@ export interface Tx {
   refundOf?: string;
   /** an account owned together: whose money this is (a phone id); unset = whoever wrote it */
   forWhom?: string;
+  /**
+   * an account owned together: one move shared between several people, with how much of it is each person's (in the
+   * account's currency). Unset = all of it is `forWhom`'s.
+   */
+  forWhomParts?: { id: string; amount: number }[];
   /** Family sharing: written on another phone (shown here, counted in the shared account, not in this phone's totals) */
   remoteAuthor?: { id: string; name: string };
   /** names of accounts this phone doesn't have (the other side of a shared move) */

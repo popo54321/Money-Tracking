@@ -21,6 +21,7 @@ import { decimalsFor, fmtMoney, roundTo } from '../domain/money';
 import { describeSchedule, instalmentAmount, instalmentEnd } from '../domain/recurring';
 import { fmtDate } from '../domain/dates';
 import { splitView } from '../domain/splits';
+import { splitBetween } from '../domain/coown';
 import { accountCurrencies, WALLET_TYPES, type Account, type Freq, type TxKind } from '../domain/types';
 import { db, uid } from '../db/db';
 import { deleteTx, saveMoveFee, saveNewEntry, saveTx, setAccountBalance } from '../db/repo';
@@ -96,7 +97,13 @@ export function Entry({ route }: { route: EntryRoute }) {
   );
   const [curOpen, setCurOpen] = useState(false);
   // an account owned together: whose money this is, and (optionally) what it was worth just before
-  const [forWhom, setForWhom] = useState<string | undefined>(existing?.forWhom);
+  // one move can be shared between several people, each with their amount (the last person not typed gets the rest)
+  const [picked, setPicked] = useState<string[] | null>(
+    existing?.forWhomParts?.length ? existing.forWhomParts.map((p) => p.id) : existing?.forWhom ? [existing.forWhom] : null,
+  );
+  const [partTyped, setPartTyped] = useState<Record<string, number | null>>(() =>
+    Object.fromEntries((existing?.forWhomParts ?? []).slice(0, -1).map((p) => [p.id, p.amount])),
+  );
   const [worthBefore, setWorthBefore] = useState<number | null>(null);
 
   const [repeat, setRepeat] = useState(false);
@@ -175,6 +182,18 @@ export function Entry({ route }: { route: EntryRoute }) {
   const instalOn = canInstal && instal;
   const takenFromSplits = takeSplits ? Object.values(fromSplits).reduce((x, v) => x + (v || 0), 0) : 0;
   const fromLeft = (charged ?? 0) - takenFromSplits;
+  // owned together: whose money this is, and how much of it each person's when it is shared between them
+  const ownerIds = Object.keys(coAcc?.coOwn?.owners ?? {});
+  const rank = (id: string) => (ownerIds.includes(id) ? ownerIds.indexOf(id) : ownerIds.length);
+  const who = [...(picked ?? (myPhone?.id ? [myPhone.id] : []))].sort((x, y) => rank(x) - rank(y));
+  const coMoves = !!coAcc && (kind === 'transfer' || kind === 'income');
+  const coTotal =
+    coAcc && kind === 'transfer' && coAcc.id === toAcc?.id && coAcc.id !== acc?.id ? (toAmount ?? 0) : (charged ?? 0);
+  const coSplit = coMoves && who.length > 1 ? splitBetween(who, partTyped, coTotal) : null;
+  const toggleWho = (id: string) => {
+    if (!who.includes(id)) setPicked([...who, id]);
+    else if (who.length > 1) setPicked(who.filter((x) => x !== id));
+  };
 
   const switchKind = (k: Exclude<TxKind, 'adjust'>) => {
     setKind(k);
@@ -221,6 +240,10 @@ export function Entry({ route }: { route: EntryRoute }) {
       return;
     }
     if (takeSplits && fromLeft < -0.005) return toast('The splits add up to more than the amount');
+    if (coSplit) {
+      if (coSplit.left < -0.005) return toast('The people’s amounts add up to more than the amount');
+      if (coSplit.left > 0.005) return toast(`Say whose the other ${fmtMoney(coSplit.left, coAcc!.currency)} is 👥`);
+    }
     if (backTotal > 0.005 && kind === 'expense' && charged !== null && charged + 0.005 < backTotal) {
       const ok = await confirm({
         title: 'Less than what came back?',
@@ -252,7 +275,8 @@ export function Entry({ route }: { route: EntryRoute }) {
       toPocket: kind === 'transfer' ? toPocket : undefined,
       categoryId,
       note,
-      forWhom: coAcc ? (forWhom ?? myPhone?.id) : undefined,
+      forWhom: coAcc ? who[0] : undefined,
+      forWhomParts: coSplit ? who.map((id) => ({ id, amount: coSplit.amounts[id] ?? 0 })) : undefined,
       origAmount: foreign ? amount : undefined,
       origCurrency: foreign ? typedCurrency : undefined,
       fromSplits:
@@ -613,14 +637,17 @@ export function Entry({ route }: { route: EntryRoute }) {
         {coAcc?.coOwn && (
           <div className="card flat">
             <div className="bold small">👥 {coAcc.name} is owned together</div>
-            <Field label="Whose money is this?">
+            <Field
+              label="Whose money is this?"
+              hint={coMoves ? 'Pick more than one person to share it, with how much is each person’s.' : undefined}
+            >
               <div className="chips">
                 {Object.entries(coAcc.coOwn.owners).map(([id, name]) => (
                   <button
                     key={id}
                     type="button"
-                    className={`chip ${(forWhom ?? myPhone?.id) === id ? 'on' : ''}`}
-                    onClick={() => setForWhom(id)}
+                    className={`chip ${who.includes(id) ? 'on' : ''}`}
+                    onClick={() => (coMoves ? toggleWho(id) : setPicked([id]))}
                   >
                     {name}
                     {id === myPhone?.id ? ' (me)' : ''}
@@ -628,6 +655,30 @@ export function Entry({ route }: { route: EntryRoute }) {
                 ))}
               </div>
             </Field>
+            {coSplit &&
+              who.map((id) => {
+                const name = coAcc.coOwn!.owners[id] ?? 'Someone';
+                const typed = partTyped[id] !== null && partTyped[id] !== undefined;
+                return (
+                  <Field key={id} label={`${name}’s part`} hint={typed ? undefined : coSplit.left === 0 ? 'The rest' : undefined}>
+                    <AmountField
+                      value={coSplit.amounts[id]}
+                      onChange={(v) => setPartTyped({ ...partTyped, [id]: v })}
+                      currency={coAcc.currency}
+                      title={`${name}’s part`}
+                    />
+                  </Field>
+                );
+              })}
+            {coSplit && coSplit.left > 0.005 && (
+              <div className="tiny muted">
+                Not given to anyone yet: {fmtMoney(coSplit.left, coAcc.currency)}. Type each person until one is left, and they
+                get the rest.
+              </div>
+            )}
+            {coSplit && coSplit.left < -0.005 && (
+              <div className="tiny neg">{fmtMoney(-coSplit.left, coAcc.currency)} more than the amount</div>
+            )}
             {!existing && (
               <Field
                 label="Worth just before (optional)"

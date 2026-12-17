@@ -75,17 +75,23 @@ export function coOwnStatus(account: Account, txs: Tx[], categories: Map<string,
       (t.kind === 'transfer' && !between && d > 0) ||
       (t.kind === 'income' && d > 0 && !isReturnIncome(categories.get(t.categoryId ?? '')));
     const takeOut = t.kind === 'transfer' && !between && d < 0;
-    if (putIn) {
-      add(units, who, d / price());
-      add(capital, who, d);
-    } else if (takeOut) {
-      // sells the person's own units; their capital goes down by the same share
+    if (putIn || takeOut) {
+      // every person's portion buys or sells at the same price
       const p = price();
-      const have = units.get(who) ?? 0;
-      const sell = Math.min(have, -d / p);
-      const frac = have > 0 ? sell / have : 0;
-      units.set(who, have - sell);
-      capital.set(who, (capital.get(who) ?? 0) * (1 - frac));
+      for (const [id, amt] of portions(t, who, Math.abs(d))) {
+        if (!names[id]) names[id] = 'Someone';
+        if (putIn) {
+          add(units, id, amt / p);
+          add(capital, id, amt);
+        } else {
+          // sells the person's own units; their capital goes down by the same share
+          const have = units.get(id) ?? 0;
+          const sell = Math.min(have, amt / p);
+          const frac = have > 0 ? sell / have : 0;
+          units.set(id, have - sell);
+          capital.set(id, (capital.get(id) ?? 0) * (1 - frac));
+        }
+      }
     }
     // market changes, dividends, interest and fees move the price for everyone
     value += d;
@@ -110,6 +116,39 @@ export function coOwnStatus(account: Account, txs: Tx[], categories: Map<string,
   });
   const realUnits = Object.values(start?.parts ?? {}).some((x) => (x.units ?? 0) > 0);
   return { value, unitPrice: p, realUnits, shares };
+}
+
+/** How much of a move is each person's: its split between people (scaled to what moved), or all of it `who`'s. */
+function portions(t: Tx, who: string, total: number): [string, number][] {
+  const parts = (t.forWhomParts ?? []).filter((x) => x.amount > 0);
+  const sum = parts.reduce((x, y) => x + y.amount, 0);
+  if (!parts.length || sum <= 0) return [[who, total]];
+  return parts.map((x) => [x.id, (total * x.amount) / sum]);
+}
+
+/**
+ * A move shared between people, as typed: everyone's amount but one is typed, and the one left gets the rest.
+ * `left`: what is not given to anyone yet (with two or more not typed), or below 0 when the typed amounts are too much.
+ */
+export function splitBetween(
+  who: string[],
+  typed: Record<string, number | null | undefined>,
+  total: number,
+): { amounts: Record<string, number | null>; left: number } {
+  const amounts: Record<string, number | null> = {};
+  let sum = 0;
+  for (const id of who) {
+    const v = typed[id];
+    amounts[id] = v === null || v === undefined ? null : v;
+    sum += Math.max(0, v ?? 0);
+  }
+  const open = who.filter((id) => amounts[id] === null);
+  const rest = Math.round((total - sum) * 1e8) / 1e8;
+  if (open.length === 1 && rest >= 0) {
+    amounts[open[0]] = rest;
+    return { amounts, left: 0 };
+  }
+  return { amounts, left: rest };
 }
 
 /**
