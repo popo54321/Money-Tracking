@@ -3102,7 +3102,11 @@
     on('exStart', () => { blankPlan(); render(); openSetup(); });
     $('langSeg').innerHTML = LANGS.map(([k, n]) => '<button type="button" data-lang="' + k + '" lang="' + k + '" aria-pressed="' + (k === LANG) + '">' + n + '</button>').join('');
     // the app decides the theme, light or dark, and the language
-    if (IN_APP) ['skinRow', 'langRow', 'lookRow'].forEach(id => { $(id).hidden = true; }); else drawSkins($('skinSeg'));
+    if (IN_APP){
+      ['skinRow', 'langRow', 'lookRow'].forEach(id => { $(id).hidden = true; });
+      // so the heading doesn't promise them either
+      const h = document.querySelector('[data-t="dt.settings"]'); h.dataset.t = 'dt.settingsApp'; h.textContent = t('dt.settingsApp');
+    } else drawSkins($('skinSeg'));
     // the savings graph: press, drag or point to see an age
     const grMove = e => { const el = e.target.closest && e.target.closest('#grPlot'); if (!el || !grNow || (e.type === 'pointermove' && e.pointerType !== 'mouse' && !e.buttons)) return; const b = el.getBoundingClientRect(); graphAt(grNow.p.age + ((e.clientX - b.left) / b.width * 100 - 2) / 94 * Math.max(1, 100 - grNow.p.age)); };
     document.addEventListener('pointerdown', grMove); document.addEventListener('pointermove', grMove);
