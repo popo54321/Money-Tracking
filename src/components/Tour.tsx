@@ -4,7 +4,7 @@ import { useCallback, useEffect, useLayoutEffect, useMemo, useState, useSyncExte
 import { updateSettings } from '../db/repo';
 import { useApp, type Route } from '../state/app';
 import { onViewChange } from '../db/db';
-import { closeDemo, isDemo, openDemo, restoreCalc } from '../services/demo';
+import { closeDemo, isDemo, openDemo } from '../services/demo';
 import { isNative, openExternal } from '../services/platform';
 import { canInstallNow, installNow } from '../services/press';
 
@@ -19,7 +19,7 @@ interface Step {
   /** the "install it on your phone" card (only when the app is open in a browser, not installed) */
   install?: boolean;
   /** the target is inside the built-in "Will my money be enough?" calculator (after opening this tab of it) */
-  calc?: 'tabCalc' | 'tabDet' | 'tabSum';
+  calc?: 'tabPlan' | 'tabDet' | 'tabQ';
 }
 interface Section {
   id: string;
@@ -418,121 +418,87 @@ const SECTIONS: Section[] = [
       },
       {
         at: { name: 'retire' },
-        target: '[data-tour="retire-fill"]',
-        title: 'Fill it from your money',
-        text: 'One tap puts what your investments, Bitcoin and gold are worth into “Pot today”.',
-      },
-      {
-        at: { name: 'retire' },
-        calc: 'tabCalc',
-        target: '#h-inputs',
+        calc: 'tabPlan',
+        target: '#tiles',
         title: 'Your numbers',
-        text: 'Everything starts here. The tabs at the top are Calculator (your numbers), Details (the deeper answers) and Result (your level).',
+        text: 'What you’ve saved, what you add each month, when you stop work and what you’ll spend. Tap any box to change it. The first time, a short test asks for these.',
       },
       {
         at: { name: 'retire' },
-        calc: 'tabCalc',
-        target: '#start',
-        title: 'Pot today',
-        text: 'What you have invested now. The Investments & wealth button above can fill it for you.',
+        calc: 'tabPlan',
+        target: '#apBtn',
+        title: 'Use your investments',
+        text: 'Brings in what you track here. Tick the ones that are for later in life and say what each is most like, such as US shares or gold. Each one stays separate in the test.',
       },
       {
         at: { name: 'retire' },
-        calc: 'tabCalc',
-        target: '#monthly',
-        title: 'Investing each month',
-        text: 'How much you add every month. Next to it you can raise it each year and set inflation.',
+        calc: 'tabPlan',
+        target: '#answer .ansh',
+        title: 'Will it last?',
+        text: 'The chance your money lasts to 100, with checks at 70, 80 and 90 on the way. It tries 10,000 possible futures, good and bad.',
       },
       {
         at: { name: 'retire' },
-        calc: 'tabCalc',
-        target: '#growth',
-        title: 'Growth',
-        text: 'How much your investments grow a year on average, before inflation. The next box is the growth after you retire (usually lower and safer).',
+        calc: 'tabPlan',
+        target: '#ways',
+        title: 'What would help most',
+        text: 'Changes that help your plan. Tap one to try it: your plan stays the same until you keep the change.',
       },
       {
         at: { name: 'retire' },
-        calc: 'tabCalc',
-        target: '#age',
-        title: 'Ages',
-        text: 'Your age now and when you want to retire. You can also tick that you never plan to retire.',
-      },
-      {
-        at: { name: 'retire' },
-        calc: 'tabCalc',
-        target: '#spend',
-        title: 'Spending after retirement',
-        text: 'What you would spend each month then, in today’s money. Inflation is added for you.',
-      },
-      {
-        at: { name: 'retire' },
-        calc: 'tabCalc',
-        target: '#s-today',
-        title: 'Your money today',
-        text: 'Income, spending, debts and cash. It checks your money’s health: emergency cash, debt load and how much you keep each month.',
-      },
-      {
-        at: { name: 'retire' },
-        calc: 'tabCalc',
-        target: '#s-life',
-        title: 'Life checklist',
-        text: 'Job, home, car, children, big plans, a will: each answer adjusts the advice.',
-      },
-      {
-        at: { name: 'retire' },
-        calc: 'tabCalc',
-        target: '#s-ins',
-        title: 'Insurance',
-        text: 'Health, life, home, car and income cover. It flags what is missing for your situation.',
-      },
-      {
-        at: { name: 'retire' },
-        calc: 'tabSum',
-        target: '#rpg',
-        title: 'Your result and adventurer',
-        text: 'Result shows your level (1 to 30) with your theme’s adventurer, and what would take you to the next level. Save or share it as a picture.',
+        calc: 'tabPlan',
+        target: '#links',
+        title: 'Look closer',
+        text: 'Other ways to a better chance, the same plan with the money somewhere else, and all the details behind the answer.',
       },
       {
         at: { name: 'retire' },
         calc: 'tabDet',
-        target: '#s-ret',
-        title: 'After you retire',
-        text: 'How long your money lasts, year by year, and the age it runs out (if it does).',
+        target: '#fInc',
+        title: 'Pensions and other money',
+        text: 'My details holds everything else. Add a pension or rent you’ll get later.',
       },
       {
         at: { name: 'retire' },
         calc: 'tabDet',
-        target: '#s-scen',
-        title: 'When could you stop adding money?',
-        text: 'The age from which your pot can grow on its own and still be enough.',
+        target: '#fOne',
+        title: 'Big costs and gifts',
+        text: 'A house, a wedding or an inheritance, at the age you expect it.',
       },
       {
         at: { name: 'retire' },
         calc: 'tabDet',
-        target: '#s-mkt',
-        title: 'Markets up and down',
-        text: 'What happens with good and bad years along the way, not just the average.',
+        target: '#fTwo',
+        title: 'Planning for two',
+        text: 'Add your partner’s savings, monthly amount and age.',
       },
       {
         at: { name: 'retire' },
         calc: 'tabDet',
-        target: '#s-ages',
-        title: 'Retiring earlier or later',
-        text: 'How a few years earlier or later changes the answer.',
+        target: '#fMonth',
+        title: 'Your month',
+        text: 'Pay, spending and emergency cash. Debts, home, family and insurance are just below, and all of them count towards your level.',
       },
       {
         at: { name: 'retire' },
         calc: 'tabDet',
-        target: '#s-pay',
-        title: 'How much to invest',
-        text: 'The monthly amount that makes the money last all the way, if what you invest now isn’t enough.',
+        target: '#fGrow',
+        title: 'Growth and rising prices',
+        text: 'How fast your money and prices grow. We fill in a middle guess; change it if you have your own.',
       },
       {
         at: { name: 'retire' },
-        calc: 'tabDet',
-        target: '#s-plans',
-        title: 'Compare plans',
-        text: 'Save two plans (A and B) and see them side by side.',
+        calc: 'tabQ',
+        target: '#rpg .rpgtop',
+        title: 'Who am I?',
+        text: 'Which of the 30 adventurers you are, in your theme, and what to do next to go up a level.',
+      },
+      {
+        at: { name: 'retire' },
+        calc: 'tabQ',
+        target: '#checksBox h3',
+        title: 'Why this level',
+        text: 'Every check on your money, with the ones to look at first.',
       },
     ],
   },
@@ -692,8 +658,6 @@ export function Tour() {
     () =>
       onViewChange(() => {
         if (isDemo()) return;
-        // the example money was left (or replaced): the calculator gets its own numbers back
-        restoreCalc();
         if (running.mode === 'run') setRunning({ mode: 'off' });
       }),
     [],

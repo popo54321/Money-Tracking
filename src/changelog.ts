@@ -11,6 +11,17 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.33.0',
+    date: '2026-12-23',
+    title: 'The new “Will my money be enough?”',
+    notes: [
+      'The redesigned calculator is now in the app: one short test, then your plan with the chance your money lasts, what would help most, and which of the 30 adventurers you are. Your numbers from the old one carry over.',
+      '“Use my investments from Money Tracking” brings in each investment on its own. Tick the ones for later in life, say what each is most like (US shares, gold, a ready-made mix…) and check what you add a month.',
+      'For an investment owned together, only your part counts.',
+      'When your investments change here, the calculator says so and updates the values with a few taps. What you chose for each one stays.',
+    ],
+  },
+  {
     version: '1.32.0',
     date: '2026-12-17',
     title: 'Share one move between people',

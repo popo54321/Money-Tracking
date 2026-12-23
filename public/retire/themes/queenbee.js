@@ -25,14 +25,13 @@
     words: {
       your: 'your era',
       text: {
-        'adv.h': 'Your era', 'adv.next': 'Next glow-ups', 'adv.all': 'See all 30 eras',
+        'adv.h': 'Your era', 'adv.all': 'See all 30 eras',
         'adv.unknown': 'Your era awaits', 'adv.tap': 'Tap any era to read about it.',
         'adv.needAll': 'Answer every question in the Calculator to find your era. {n} to go, starting with: {item}',
         'share.text': 'I’m in my Level {n} {name} era!', 'share.title': 'Share your era',
         sub: 'Every icon starts somewhere. Find out if your money will last the whole way, how healthy your everyday money is, and which era you’re in today.',
         'calc.detail': '“See my result” shows your era and levels. The details show the maths behind it, starting with what happens after you retire.',
-        'det.end': 'That’s the maths. Your era and levels are on the Result tab.',
-        'quest.ret': 'Retirement glow-up', 'quest.health': 'Money glow-up', 'quest.final': 'Final glow-up'
+        'det.end': 'That’s the maths. Your era and levels are on the Result tab.'
       }
     },
     levels: [

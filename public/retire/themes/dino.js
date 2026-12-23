@@ -31,14 +31,13 @@
     words: {
       your: 'your dino',
       text: {
-        'adv.h': 'Your dino', 'adv.next': 'Next stomps', 'adv.all': 'See all 30 dinos',
+        'adv.h': 'Your dino', 'adv.all': 'See all 30 dinos',
         'adv.unknown': 'Your dino is about to hatch', 'adv.tap': 'Tap any dino to read about it.',
         'adv.needAll': 'Answer every question in the Calculator to hatch your dino. {n} to go, starting with: {item}',
         'share.text': 'I’m a Level {n} {name} on my prehistoric money trek!', 'share.title': 'Share your dino',
         sub: 'Every dino starts as a hatchling. Find out if your food store will last the whole trek, how healthy your everyday money is, and which dino you are today.',
         'calc.detail': '“See my result” shows your dino and levels. The details show the maths behind it, starting with what happens after you retire.',
-        'det.end': 'That’s the maths. Your dino and levels are on the Result tab.',
-        'quest.ret': 'Retirement stomp', 'quest.health': 'Money stomp', 'quest.final': 'Final stomp'
+        'det.end': 'That’s the maths. Your dino and levels are on the Result tab.'
       }
     },
     levels: [
