@@ -119,7 +119,7 @@ export function coOwnStatus(account: Account, txs: Tx[], categories: Map<string,
 }
 
 /** How much of a move is each person's: its split between people (scaled to what moved), or all of it `who`'s. */
-function portions(t: Tx, who: string, total: number): [string, number][] {
+export function portions(t: Tx, who: string, total: number): [string, number][] {
   const parts = (t.forWhomParts ?? []).filter((x) => x.amount > 0);
   const sum = parts.reduce((x, y) => x + y.amount, 0);
   if (!parts.length || sum <= 0) return [[who, total]];

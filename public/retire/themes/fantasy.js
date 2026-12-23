@@ -22,14 +22,13 @@
     words: {
       your: 'your fairy-tale self',
       text: {
-        'adv.h': 'Your fairy-tale self', 'adv.next': 'Next quests', 'adv.all': 'See all 30 characters',
+        'adv.h': 'Your fairy-tale self', 'adv.all': 'See all 30 characters',
         'adv.unknown': 'Your fairy tale awaits', 'adv.tap': 'Tap any character to read about them.',
         'adv.needAll': 'Answer every question in the Calculator to meet your fairy-tale self. {n} to go, starting with: {item}',
         'share.text': 'I’m a Level {n} {name} in my money fairy tale!', 'share.title': 'Share your fairy-tale self',
         sub: 'Every fairy tale starts somewhere. Find out if your gold will last the whole journey, how healthy your everyday money is, and which character you are today.',
         'calc.detail': '“See my result” shows your fairy-tale self and levels. The details show the maths behind it, starting with what happens after you retire.',
-        'det.end': 'That’s the maths. Your fairy-tale self and levels are on the Result tab.',
-        'quest.ret': 'Retirement quest', 'quest.health': 'Money quest', 'quest.final': 'Final quest'
+        'det.end': 'That’s the maths. Your fairy-tale self and levels are on the Result tab.'
       }
     },
     levels: [

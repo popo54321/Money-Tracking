@@ -12,14 +12,13 @@
     words: {
       your: 'your money profile',
       text: {
-        'adv.h': 'Your money profile', 'adv.next': 'Next steps', 'adv.all': 'See all 30 profiles',
+        'adv.h': 'Your money profile', 'adv.all': 'See all 30 profiles',
         'adv.unknown': 'Your money profile appears here', 'adv.tap': 'Tap any profile to read about it.',
         'adv.needAll': 'Answer every question in the Calculator to see your money profile. {n} to go, starting with: {item}',
         'share.text': 'My money profile: Level {n}, {name}.', 'share.title': 'Share your money profile',
         sub: 'Everyone starts somewhere. Find out if your money will last through retirement, how healthy your everyday money is, and which money profile fits you today.',
         'calc.detail': '“See my result” shows your money profile and levels. The details show the maths behind it, starting with what happens after you retire.',
-        'det.end': 'That’s the maths. Your money profile and levels are on the Result tab.',
-        'quest.ret': 'Retirement step', 'quest.health': 'Money step', 'quest.final': 'Final step'
+        'det.end': 'That’s the maths. Your money profile and levels are on the Result tab.'
       }
     },
     levels: [

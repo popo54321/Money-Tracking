@@ -11,9 +11,7 @@ import { closeView, currentView, mainDb, openView, type TableName } from '../db/
 export const DEMO_ID = 'demo';
 const P = 'demo-user';
 
-// what the calculator saved for this phone, kept aside (in storage, so even closing the app mid-tour loses
-// nothing) and put back after the tour
-const CALC_KEYS = ['paying-in-stop-v4', 'paying-in-plans-v1'];
+// where versions before 1.33 kept this phone's own calculator numbers during the tour
 const CALC_ASIDE = 'mt.calcBeforeTour';
 
 export const isDemo = (): boolean => currentView()?.deviceId === DEMO_ID;
@@ -393,23 +391,16 @@ export async function demoData(): Promise<Partial<Record<TableName, unknown[]>>>
 /** Switch the app onto the example money (read-only) for the tour. */
 export async function openDemo(): Promise<void> {
   if (isDemo()) return;
-  try {
-    if (!localStorage.getItem(CALC_ASIDE))
-      localStorage.setItem(CALC_ASIDE, JSON.stringify(Object.fromEntries(CALC_KEYS.map((k) => [k, localStorage.getItem(k)]))));
-  } catch {
-    // no storage: the calculator then keeps the example numbers
-  }
   await openView({ deviceId: DEMO_ID, name: 'Example money (tour)', updatedAt: Date.now() }, await demoData());
 }
 
-/** Back to this phone's own money, and the calculator's own numbers. */
+/** Back to this phone's own money. */
 export function closeDemo(): void {
   if (!isDemo()) return;
   closeView();
-  restoreCalc();
 }
 
-/** Put this phone's own calculator numbers back (after the tour, or at start-up if the app closed mid-tour). */
+/** At start-up: put this phone's own calculator numbers back, if the app updated from before 1.33 during the tour. */
 export function restoreCalc(): void {
   try {
     const raw = localStorage.getItem(CALC_ASIDE);
@@ -424,19 +415,37 @@ export function restoreCalc(): void {
   }
 }
 
-/** Example numbers for the built-in calculator (only while the tour shows the example money). */
+/**
+ * Example numbers for the built-in calculator while the tour shows the example money. The calculator shows them
+ * without saving anything, so this phone's own plans aren't touched.
+ */
 export const DEMO_CALC: Record<string, string> = {
   start: '170,000',
   monthly: '8,000',
   raise: '3',
-  infl: '2',
-  growth: '7',
-  growth2: '4',
+  place: 'world',
+  growth: '8.00',
+  growth2: '7.00',
+  vol1: '17',
+  vol2: '11',
   age: '32',
   retire: '60',
   spend: '30,000',
   sIncome: '45,000',
+  pay: '45,000',
   sSpend: '28,000',
-  sDebt: '0',
   sCash: '90,000',
+  sJob: 'steady',
+  sHouse: 'rent',
+  sCar: 'none',
+  sCarNeed: 'no',
+  sDeps: 'no',
+  sKids: 'no',
+  sBig: 'no',
+  sWill: 'no',
+  sHealth: 'yes',
+  sHomeIns: 'contents',
+  sIncomeIns: 'work',
+  sCritical: 'no',
+  sAccident: 'yes',
 };

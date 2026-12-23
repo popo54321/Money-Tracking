@@ -21,14 +21,13 @@
     words: {
       your: 'your astronaut',
       text: {
-        'adv.h': 'Your astronaut', 'adv.next': 'Next missions', 'adv.all': 'See all 30 astronauts',
+        'adv.h': 'Your astronaut', 'adv.all': 'See all 30 astronauts',
         'adv.unknown': 'Your astronaut awaits', 'adv.tap': 'Tap any astronaut to read about them.',
         'adv.needAll': 'Answer every question in the Calculator to meet your astronaut. {n} to go, starting with: {item}',
-        'share.text': 'I’m a Level {n} {name} on my money mission!', 'share.title': 'Share your astronaut',
+        'share.text': 'I’m a Level {n} {name} in money space!', 'share.title': 'Share your astronaut',
         sub: 'Every astronaut starts on the launch pad. Find out if your fuel will last the whole voyage, how healthy your everyday money is, and which astronaut you are today.',
         'calc.detail': '“See my result” shows your astronaut and levels. The details show the maths behind it, starting with what happens after you retire.',
-        'det.end': 'That’s the maths. Your astronaut and levels are on the Result tab.',
-        'quest.ret': 'Retirement mission', 'quest.health': 'Health mission', 'quest.final': 'Final mission'
+        'det.end': 'That’s the maths. Your astronaut and levels are on the Result tab.'
       }
     },
     levels: [

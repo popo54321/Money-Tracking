@@ -16,14 +16,13 @@
     words: {
       your: 'your spirit animal',
       text: {
-        'adv.h': 'Your spirit animal', 'adv.next': 'Next tracks', 'adv.all': 'See all 30 animals',
+        'adv.h': 'Your spirit animal', 'adv.all': 'See all 30 animals',
         'adv.unknown': 'Your spirit animal awaits', 'adv.tap': 'Tap any animal to read about it.',
         'adv.needAll': 'Answer every question in the Calculator to meet your spirit animal. {n} to go, starting with: {item}',
         'share.text': 'My money spirit animal is a Level {n} {name}!', 'share.title': 'Share your spirit animal',
         sub: 'Every creature starts small in the wild. Find out if your stores will last the whole journey, how healthy your everyday money is, and which animal you are today.',
         'calc.detail': '“See my result” shows your spirit animal and levels. The details show the maths behind it, starting with what happens after you retire.',
-        'det.end': 'That’s the maths. Your spirit animal and levels are on the Result tab.',
-        'quest.ret': 'Retirement trail', 'quest.health': 'Money trail', 'quest.final': 'Final trail'
+        'det.end': 'That’s the maths. Your spirit animal and levels are on the Result tab.'
       }
     },
     levels: [

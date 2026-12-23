@@ -44,7 +44,7 @@ Read this first. It is everything a new session needs to fix bugs or add feature
 | `src/sw-template.js` | iPhone offline service worker (filled in at build time by `vite.config.ts`) |
 | `sync/` | Cloudflare Worker + D1 database for family sync (`src/index.ts`, `migrations/`). Deployed by `.github/workflows/sync.yml` when `sync/**` changes. Live at `https://money-tracking-sync.r-artikhun.workers.dev`, health check `/health` reports the version (now 4). |
 | `android/` | Capacitor Android project |
-| `public/retire/` | The separate "Will my money be enough?" calculator page |
+| `public/retire/` | The built-in "Will my money be enough?" calculator, English only. **Never edit it here:** change it in `popo54321/will-my-money-be-enough`, then run `python3 scripts/sync_retire.py <that checkout>` |
 | `.github/workflows/` | `android.yml` (APK + release), `pages.yml` (iPhone web app), `sync.yml` (Cloudflare) |
 
 ## Commands
@@ -104,6 +104,7 @@ npm run build     # dist/
   - `investmentStatus` uses the average-cost method: money moved out takes out capital in the same share as value.
   - Owned-together accounts (`coOwn`) split value by units, like a fund (`coOwnStatus`).
   - Each person's starting part can be real broker units (`coOwn.start.parts[].units`).
+- **Calculator (`screens/Retire.tsx`):** the page asks the app through `window.mtCalcHost`. `holdings()` (maths in `domain/calcHoldings.ts`) gives each investment on its own, only my part of an owned-together one, and the usual monthly amount (middle one of the last 3 full months). During the tour `demo` gives example numbers that the page never saves.
 - **Tours:** guided tours live in `components/Tour.tsx` and use example money from `services/demo.ts`. When you add a visible feature, consider adding a tour step.
 - **Known flaky outside things:**
   - The GitHub API sometimes returns 500/502. Check whether the merge actually happened before retrying.
