@@ -11,6 +11,14 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.33.1',
+    date: '2026-12-23',
+    title: 'Clearer heading in the calculator',
+    notes: [
+      'In “Will my money be enough?”, the last part of My details no longer mentions language, theme and colours. The calculator follows the theme and light or dark look you pick in the app’s Settings.',
+    ],
+  },
+  {
     version: '1.33.0',
     date: '2026-12-23',
     title: 'The new “Will my money be enough?”',

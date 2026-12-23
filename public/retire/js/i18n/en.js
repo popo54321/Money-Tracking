@@ -910,6 +910,7 @@ MMA.i18n.en = {
   'dt.grow': 'Growth, prices, fees, tax',
   'dt.set': 'This page',
   'dt.settings': 'Language, theme, colours, a copy, start again',
+  'dt.settingsApp': 'Amounts, a copy, start again',
   'lvl': 'Level {n}',
   'sp.r.unit1.v': 'at 1 unit',
   'ds.you': 'age {a}, stop at {r}',
