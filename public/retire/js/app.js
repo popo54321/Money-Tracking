@@ -2051,7 +2051,7 @@
   const ageOut = a => isFinite(a) ? String(Math.floor(a)) : null;
   function paint(){
     if (!state) return;
-    paintStrip(); paintTiles(); paintAnswer(); paintLinks(); paintBar();
+    paintStrip(); paintTiles(); paintAnswer(); if (grAge !== null) graphAt(grAge); paintLinks(); paintBar();
     if (open.paint) open.paint();
   }
   function setsLeft(){
@@ -2106,32 +2106,36 @@
   /* ---------- the savings graph ---------- */
   // where an age sits across the graph, in %: today at the left, 100 at the right
   const gx = (p, a) => 2 + (a - p.age) / Math.max(1, 100 - p.age) * 94;
-  let grNow = null;
+  let grNow = null, grAge = null;
   // only some of the futures are used, so even out small wobbles from one year to the next, on each side of the age work stops
-  function calm(c, stop){
+  function calm(a, stop){
     const even = a => a.map((v, i) => i === 0 || i === stop || i === a.length - 1 || v === 0 ? v : (a[i - 1] + 2 * v + a[i + 1]) / 4);
-    const go = a => even(even(even(a)));
-    return {bad: go(c.bad), mid: go(c.mid), good: go(c.good)};
+    return even(even(even(a)));
   }
   function graph(p, st, S, n, low){
-    const c = calm(S.curve(p.X, tr ? 1000 : 4000), p.years), N = c.mid.length, peak = Math.max(...c.mid, 1), top = Math.min(Math.max(...c.good), peak * 1.7) * 1.02 || 1;
+    const raw = S.curve(p.X, tr ? 2000 : 0), L = window.MMA.sim.LEVELS, M = L.length >> 1, q = raw.q.map(a => calm(a, p.years)), c = {mid: q[M], lo: q[L.indexOf(0.25)], hi: q[L.indexOf(0.75)]}, N = c.mid.length, peak = Math.max(...c.mid, 1), top = Math.min(Math.max(...q[L.indexOf(0.9)]), peak * 1.7) * 1.02 || 1;
+    const gone = calm(raw.gone, -1), deep = z => z < 0.4 ? z * 60 : 24 + (z - 0.4) * 20, drop = Math.ceil(deep(Math.max(...gone))) + 2;
     const x = y => gx(p, p.age + y), h = v => 100 - Math.min(v, top) / top * 78, f = v => v.toFixed(2);
     const line = arr => arr.map((v, y) => f(x(y)) + ' ' + f(h(v))), at = a => clamp(Math.round(a - p.age), 0, N - 1);
     // the adventurer stands on the line at the last step reached, or where the money runs out
     const steps = stepsOf(p).filter(a => st.n[a] / 10000 >= PASS), who = clamp(low && isFinite(st.mid) ? st.mid : steps.length ? steps[steps.length - 1] : p.retire, p.age, 100);
     grNow = {p, c, x, h};
     const mark = (a, txt, cls) => '<div class="gm ' + cls + (gx(p, a) > 52 ? ' r' : '') + '" style="left:' + f(gx(p, a)) + '%"><span>' + esc(txt) + '</span></div>';
-    return '<div class="gr"><p class="grh"><b>' + esc(t('gr.h')) + '</b><span class="grk"><i class="k1"></i>' + esc(t('gr.mid')) + ' <i class="k2"></i>' + esc(t('gr.band')) + '</span></p>' +
-      '<div class="gp" id="grPlot" role="slider" tabindex="0" aria-label="' + esc(t('gr.h')) + '" aria-valuemin="' + p.age + '" aria-valuemax="100" aria-valuenow="' + p.age + '"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="grFade" x1="0" y1="0" x2="0" y2="1" gradientUnits="userSpaceOnUse" gradientTransform="scale(1 100)"><stop offset=".2" class="gf0"/><stop offset=".5" class="gf1"/></linearGradient></defs><path class="gb" d="M' + line(c.good).join('L') + 'L' + line(c.bad).reverse().join('L') + 'Z"/><path class="gl" d="M' + line(c.mid).join('L') + '"/></svg>' +
+    return '<div class="gr"><p class="grh"><b>' + esc(t('gr.h')) + '</b></p>' +
+      '<div class="gp" id="grPlot" role="slider" tabindex="0" aria-label="' + esc(t('gr.h')) + '" aria-valuemin="' + p.age + '" aria-valuemax="100" aria-valuenow="' + p.age + '"><svg viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="grFade" x1="0" y1="0" x2="0" y2="100" gradientUnits="userSpaceOnUse"><stop offset=".22" stop-color="#fff" stop-opacity="0"/><stop offset=".45" stop-color="#fff"/></linearGradient><mask id="grMask" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100"><rect width="100" height="100" fill="url(#grFade)"/></mask></defs>' +
+      // steps of shade laid on top of each other, from the outer futures in to the middle
+      '<g mask="url(#grMask)">' + q.slice(0, M).map((lo, i) => '<path class="gb" d="M' + line(q[L.length - 1 - i]).join('L') + 'L' + line(lo).reverse().join('L') + 'Z"/>').join('') + '</g><path class="gl0" d="M' + line(c.mid).join('L') + '"/><path class="gl" d="M' + line(c.mid).join('L') + '"/></svg>' +
       (p.stopped ? '' : mark(p.retire, t(p.keeps ? 'gr.workK' : 'gr.work', {a: p.retire, x: compact(c.mid[at(p.retire)])}), 'gw')) + '<div id="grStop"></div>' + (low && isFinite(st.mid) && st.mid < 100 ? mark(st.mid, t('gr.out', {a: ageOut(st.mid)}), 'go') : '') +
       '<span class="me" style="left:' + f(gx(p, who)) + '%;top:' + f(h(c.mid[at(who)])) + '%">' + ic(n, '') + '</span><div class="gc" id="grCur" hidden><i></i></div></div>' +
-      '<div class="gax" aria-hidden="true">' + [p.age].concat([70, 80, 90, 100].filter(a => a - p.age > 6)).map((a, i) => '<span style="left:' + f(gx(p, a)) + '%"' + (a > p.retire && st.n[a] / 10000 >= PASS ? ' class="y"' : '') + '>' + (i ? a : esc(t('gr.now', {a}))) + '</span>').join('') + '</div>' + (low ? '' : path(st)) + '<p class="grt" id="grTxt" aria-live="polite">' + esc(t('gr.tap')) + '</p></div>';
+      // under the line: deeper and stronger as more futures have run out
+      (drop > 2 ? '<svg class="gone" style="height:' + drop + 'px" viewBox="0 0 100 ' + drop + '" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="grGone" x1="2" x2="96" y1="0" y2="0" gradientUnits="userSpaceOnUse">' + gone.map((z, y) => '<stop offset="' + (y / Math.max(1, N - 1)).toFixed(3) + '" stop-opacity="' + Math.min(1, 0.3 + z * 1.75).toFixed(2) + '"/>').join('') + '</linearGradient></defs><path d="M2 0L' + gone.map((z, y) => f(x(y)) + ' ' + f(deep(z))).join('L') + 'L' + f(x(N - 1)) + ' 0Z"/></svg>' : '') +
+      '<div class="gax" aria-hidden="true">' + [p.age].concat([70, 80, 90, 100].filter(a => a - p.age > 6)).map((a, i) => '<span style="left:' + f(gx(p, a)) + '%"' + (a > p.retire && st.n[a] / 10000 >= PASS ? ' class="y"' : '') + '>' + (i ? a : esc(t('gr.now', {a}))) + '</span>').join('') + '</div>' + '<p class="grk"><span>' + esc(t('gr.far')) + '<i class="k1"></i>' + esc(t('gr.near')) + '</span>' + (drop > 2 ? '<span><i class="k2"></i>' + esc(t('gr.gone')) + '</span>' : '') + '</p><p class="grt" id="grTxt" aria-live="polite">' + esc(t('gr.tap')) + '</p></div>';
   }
   function graphAt(age){
     const g = grNow, cur = $('grCur'); if (!g || !cur) return;
     const y = clamp(Math.round(age - g.p.age), 0, g.c.mid.length - 1);
-    cur.hidden = false; cur.style.left = g.x(y) + '%'; cur.firstChild.style.top = g.h(g.c.mid[y]) + '%';
-    $('grTxt').textContent = t('gr.at', {a: g.p.age + y, m: compact(g.c.mid[y]), l: compact(g.c.bad[y]), h: compact(g.c.good[y])});
+    grAge = g.p.age + y; cur.hidden = false; cur.style.left = g.x(y) + '%'; cur.firstChild.style.top = g.h(g.c.mid[y]) + '%';
+    $('grTxt').textContent = t('gr.at', {a: g.p.age + y, m: compact(g.c.mid[y]), l: compact(g.c.lo[y]), h: compact(g.c.hi[y])});
     $('grPlot').setAttribute('aria-valuenow', g.p.age + y); $('grPlot').setAttribute('aria-valuetext', $('grTxt').textContent);
   }
   function graphKey(e){
@@ -2161,7 +2165,6 @@
       '<button type="button" class="row1" data-pane="pSure"><span>' + esc(t('sure.h')) + '</span><small>›</small></button>';
     // the test expects each month to pay for itself until you stop work
     const gapNote = sum0 && sum0.under > 0 && !p.stopped ? '<p class="flag">' + esc(t('fl.gap', {x: money(sum0.under), r: p.retire})) + '</p>' : '';
-    const badly = st.bad < 100 ? t('ans.bad', {a: ageOut(st.bad)}) : t('ans.badOk');
     if (weak()){
       const mid = Math.min(st.mid, 200), yrs = mid - p.retire, m0 = Math.min(st0.mid, 200) - state.p.retire;
       const next = [70, 80, 90, 100].find(a => a > p.retire && st.n[a] / 10000 < PASS);
@@ -2178,9 +2181,36 @@
       if (!tr) paintWays();
       return;
     }
-    const passed = [70, 80, 90, 100].filter(a => a > p.retire && st.n[a] / 10000 >= PASS).pop();
-    const h = st.n[100] / 10000 >= PASS ? t(st.n.never / 10000 >= PASS ? 'ans.never' : 'ans.100') : (passed ? t('ans.some', {a: passed}) : t('ans.few'));
-    el.innerHTML = '<h2 class="ansh">' + esc(h) + '</h2><p><b class="chance">' + pc(st.chance) + '</b> ' + esc(t('ans.chance', {leave: p.legacy > 0 ? t('ans.leave', {x: money(p.legacy)}) : ''})) + '</p>' + graph(p, st, tr ? tr.S : S0, n, false) + '<div id="ansLinks"></div><p class="sm">' + esc(badly) + (st.chance < PASS ? ' ' + esc(t('ages.s')) : '') + '</p>' + gapNote + spendFlag(p) + sure;
+    const A = stepsOf(p); if (!A.includes(100)) A.push(100);
+    if (!A.includes(sayTo)) sayTo = 100;
+    el.innerHTML = '<div id="ansSay" aria-live="polite">' + say(p, st, sayTo) + '</div>' +
+      (A.length > 1 ? '<p class="sm" id="ansL">' + esc(t('an.pick')) + '</p><div class="agebtns" role="group" aria-labelledby="ansL">' + A.map(a => '<button type="button" data-say="' + a + '" aria-pressed="' + (a === sayTo) + '">' + a + '</button>').join('') + '</div>' : '') +
+      graph(p, st, tr ? tr.S : S0, n, false) + '<p class="exact" id="ansEx">' + exact(p, st, sayTo) + '</p><div id="ansLinks"></div>' +
+      '<details class="more ages"><summary>' + esc(t('ages.h')) + '</summary>' + path(st) + '<p class="sm">' + esc(t('ages.s')) + '</p></details>' + gapNote + spendFlag(p) + sure;
+  }
+  /* ---------- the answer in plain words, for one age ---------- */
+  let sayTo = 100;
+  const left = (p, a) => a === 100 && p.legacy > 0 ? t('ans.leave', {x: money(p.legacy)}) : '';
+  // an easy fraction when one is within 2 points, otherwise “almost” or “more than”, so it never sounds better than it is
+  function outOf(c){
+    for (const [n, d] of [[9, 10], [8, 10], [3, 4], [7, 10], [2, 3], [6, 10], [1, 2], [4, 10], [1, 3], [3, 10], [2, 10], [1, 10]]) if (Math.abs(n / d - c) <= 0.02) return t('an.about', {n, d});
+    const f = Math.floor(c * 10);
+    return f < 1 ? t('an.few') : c * 10 - f > 0.5 && f < 9 ? t('an.almost', {n: f + 1}) : t('an.more', {n: f});
+  }
+  function say(p, st, a){
+    const c = st.n[a] / window.MMA.sim.PATHS, r = st.early[a], most = c >= 0.95;
+    const h = t(c >= 0.9 ? 'an.h.very' : c >= PASS ? 'an.h.prob' : c >= 0.5 ? 'an.h.fair' : 'an.h.low', {a});
+    // money left over is part of the goal at 100, so missing it doesn't always mean running out
+    const w = left(p, a) ? 'an.w.if' : most ? 'an.w.few' : 'an.w.rest', from = Math.max(p.retire, p.age);
+    const end = r === null ? '' : t(r < from ? 'an.end' : r - from >= 10 ? 'an.late' : p.stopped ? 'an.soonS' : p.keeps ? 'an.soonK' : 'an.soon', {w: t(w), r: Math.round(r)});
+    return '<h2 class="ansh">' + esc(h) + '</h2><p>' + esc(join([most ? t('an.most', {leave: left(p, a)}) : t('an.in', {f: outOf(c), leave: left(p, a)}), end, a === 100 && st.n.never / window.MMA.sim.PATHS >= PASS ? t('an.never') : ''])) + '</p>';
+  }
+  const exact = (p, st, a) => esc(t('an.exact', {a, leave: left(p, a)})) + ' <b class="chance">' + pc(st.n[a] / window.MMA.sim.PATHS) + '</b>';
+  function sayAge(a){
+    const p = tr ? tr.p : state.p, st = tr ? tr.st : st0; if (!st || !$('ansSay')) return;
+    sayTo = a; $('ansSay').innerHTML = say(p, st, a); $('ansEx').innerHTML = exact(p, st, a);
+    document.querySelectorAll('[data-say]').forEach(b => b.setAttribute('aria-pressed', +b.dataset.say === a));
+    graphAt(a);
   }
   // a retirement budget far below today's spending is the most common way to fool yourself
   function spendFlag(p){
@@ -3116,6 +3146,7 @@
       // so the heading doesn't promise them either
       const h = document.querySelector('[data-t="dt.settings"]'); h.dataset.t = 'dt.settingsApp'; h.textContent = t('dt.settingsApp');
     } else drawSkins($('skinSeg'));
+    document.addEventListener('click', e => { const b = e.target.closest && e.target.closest('[data-say]'); if (b) sayAge(+b.dataset.say); });
     // the savings graph: press, drag or point to see an age
     const grMove = e => { const el = e.target.closest && e.target.closest('#grPlot'); if (!el || !grNow || (e.type === 'pointermove' && e.pointerType !== 'mouse' && !e.buttons)) return; const b = el.getBoundingClientRect(); graphAt(grNow.p.age + ((e.clientX - b.left) / b.width * 100 - 2) / 94 * Math.max(1, 100 - grNow.p.age)); };
     document.addEventListener('pointerdown', grMove); document.addEventListener('pointermove', grMove);
