@@ -17,7 +17,7 @@ Money Tracking is a personal money app for a phone. You log spending, income and
 
 As of 26 December 2026:
 
-- **Version:** 1.35.1, released 26 December. 99 versions are tagged, from v0.2.0 to v1.35.1.
+- **Version:** 1.35.2, released 26 December. 100 versions are tagged, from v0.2.0 to v1.35.2.
 - **Unmerged work:** none. All earlier pull requests were merged. Six old branches remain on GitHub, but their work is already in `main`.
 - **Issues and review comments:** none on GitHub.
 - **Known problems and gaps:**
@@ -29,6 +29,13 @@ As of 26 December 2026:
 ## Latest changes
 
 Newest first. Every pull request or push adds an entry here, with what was asked, added, changed, removed and kept, the decisions and their reasons, and what was and wasn't checked.
+
+### 2026-12-26: Commas while typing in the calculator (1.35.2)
+
+- **Asked for:** amounts were hard to read while typing without commas.
+- **Added:** commas as you type in every amount box of the calculator, built in its own repository first. The rest of this app already showed them.
+- **Changed, removed:** nothing else.
+- **Checked:** tests in both repositories and the build. **Not checked:** real phone keyboards.
 
 ### 2026-12-26: "What if I stop" is easy to find in the calculator (1.35.1)
 

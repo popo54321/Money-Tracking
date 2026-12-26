@@ -11,6 +11,14 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.35.2',
+    date: '2026-12-26',
+    title: 'Commas while you type in the calculator',
+    notes: [
+      'In “Will my money be enough?”, amounts now show commas as you type, such as 5,555,555, in every money box. Before, they only came after you left the box.',
+    ],
+  },
+  {
     version: '1.35.1',
     date: '2026-12-26',
     title: '“What if I stop” is easy to find again',

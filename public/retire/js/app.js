@@ -1923,6 +1923,9 @@
   const g0 = k => { const v = parseFloat(String($(k).value).replace(/[^0-9.\-]/g, '')); return isFinite(v) ? v : null; };
   const setIn = (id, v) => { $(id).value = v; };
   const num = v => Math.round(v).toLocaleString('en-GB');
+  // what someone is typing, with commas put in: 1234567.5 → 1,234,567.5
+  const group = s => { const x = String(s).replace(/[^0-9.\-]/g, '').match(/^(-?)-*(?:0+(?=\d))?(\d*)(\.\d*)?/); return x[1] + x[2].replace(/\B(?=(\d{3})+$)/g, ',') + (x[3] || ''); };
+  const COMMAS = '[data-money], #qIn, #qAmt, #edNum, #stIn, input[data-ap][data-k=m], input[data-sp]:not([data-k=g]):not([data-k=v])';
   const place = id => PLACES.by(id);
   const splitName = ps => ps.length === 1 ? ps[0].n || (ps[0].p === 'own' ? t('pl.own') : t('pl.' + ps[0].p)) : t('pl.split', {n: ps.length});
   const placeName = raw => raw.place === 'split' ? splitName(splitOf(raw.placeMix) || []) : (place(raw.place) ? t('pl.' + raw.place) : t('pl.ownNow', {a: pctG((g0('growth') || 0) / 100), b: pctG((g0('growth2') || 0) / 100)}));
@@ -2547,7 +2550,7 @@
   }
   function drawSplit(){
     const box = $('spBox'); if (!box) return;
-    const inp = (i, k, v, l, suf) => '<label class="mini"><span>' + esc(l) + '</span><span class="box"><input data-sp="' + i + '" data-k="' + k + '" inputmode="decimal" autocomplete="off" value="' + (v === undefined || v === null || v === '' ? '' : (k === 'rv' || k === 'rp' || k === 'v' ? v : k === 'g' ? (+v || 0).toFixed(2) : num(+v || 0))) + '">' + (suf ? '<span class="suf">' + suf + '</span>' : '') + '</span></label>';
+    const inp = (i, k, v, l, suf) => '<label class="mini"><span>' + esc(l) + '</span><span class="box"><input data-sp="' + i + '" data-k="' + k + '" inputmode="decimal" autocomplete="off" value="' + (v === undefined || v === null || v === '' ? '' : (k === 'rv' || k === 'rp' ? group(v) : k === 'v' ? v : k === 'g' ? (+v || 0).toFixed(2) : num(+v || 0))) + '">' + (suf ? '<span class="suf">' + suf + '</span>' : '') + '</span></label>';
     box.innerHTML = '<p class="note">' + esc(t('sp.s')) + '</p>' + sp.map((h, i) => {
       const r = h.rule || {k: ''}, nm = x => x.n ? x.n : x.p === 'own' ? t('pl.own') : t('pl.' + x.p);
       return '<div class="spart">' + (h.n ? '<p class="spn">' + esc(h.n) + '</p>' : '') + '<div class="sphead"><span class="box"><select data-sp="' + i + '" data-k="p" aria-label="' + esc(t('sp.where')) + '">' + placeOpts(h.p) + '</select></span>' + (sp.length > 1 ? '<button type="button" class="xbtn" data-sprm="' + i + '" aria-label="' + esc(t('x.rm')) + '">✕</button>' : '') + '</div>' +
@@ -3278,6 +3281,25 @@
   const renderSoon = () => { clearTimeout(typing); if (state && state.p.hold) typing = setTimeout(render, 350); else render(); };
   // Thai number keys: ๑๒๓ counts as 123
   document.addEventListener('input', e => { const el = e.target; if (/numeric|decimal/.test(el.inputMode) && /[๐-๙]/.test(el.value)) el.value = el.value.replace(/[๐-๙]/g, c => c.charCodeAt(0) - 0xE50); }, true);
+  // commas while typing an amount, with the cursor kept by the same digit. Deleting a comma deletes the digit next to it.
+  function commas(e){
+    const el = e.target; if (!el.matches || !el.matches(COMMAS)) return;
+    let v = el.value, at = el.selectionStart === null ? v.length : el.selectionStart;
+    if (el.had && v !== el.had && v.replace(/,/g, '') === el.had.replace(/,/g, '')){
+      if (e.inputType === 'deleteContentBackward' && at > 0){ v = v.slice(0, at - 1) + v.slice(at); at--; }
+      else if (e.inputType === 'deleteContentForward') v = v.slice(0, at) + v.slice(at + 1);
+    }
+    const out = group(v), after = v.slice(at).replace(/[^0-9.]/g, '').length;
+    if (out !== el.value){
+      let i = out.length, n = after; while (n > 0 && i > 0){ i--; if (out[i] !== ',') n--; }
+      if (out[i - 1] === ',') i--;
+      el.value = out; if (document.activeElement === el) el.setSelectionRange(i, i);
+    }
+    el.had = out;
+  }
+  document.addEventListener('input', commas, true);
+  document.addEventListener('compositionend', e => { const el = e.target; if (el.matches && el.matches(COMMAS)) setTimeout(() => { commas({target: el}); }); }, true);
+  document.addEventListener('focusin', e => { if (e.target.matches && e.target.matches(COMMAS)) e.target.had = e.target.value; });
   document.addEventListener('input', e => { if (e.target.matches('[data-save]')) renderSoon(); });
   document.addEventListener('change', e => { if (e.target.matches('select[data-save], input[type=checkbox][data-save]')) render(); });
   document.addEventListener('focusout', e => {
