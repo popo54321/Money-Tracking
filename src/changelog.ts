@@ -11,6 +11,17 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.35.0',
+    date: '2026-12-26',
+    title: 'A plainer answer in the calculator',
+    notes: [
+      '“Will my money be enough?” now starts with one plain sentence, such as “Your money will probably last to 100”. Under it: how many futures out of ten that is, and the age the money usually runs out in the rest.',
+      'Tap 70, 80, 90 or 100 to see the answer for that age. The exact chance is still there, small, under the graph.',
+      'The savings graph is shaded: darkest around the middle, paler further away. The orange under the line grows as more futures run out of money.',
+      'Your plan and its chances haven’t changed, only how they’re shown. The shade looks wider because it now covers 98 of every 100 futures instead of 80.',
+    ],
+  },
+  {
     version: '1.34.0',
     date: '2026-12-26',
     title: 'Whole account or only my part, in the calculator',

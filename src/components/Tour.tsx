@@ -435,7 +435,7 @@ const SECTIONS: Section[] = [
         calc: 'tabPlan',
         target: '#answer .ansh',
         title: 'Will it last?',
-        text: 'The chance your money lasts to 100, with checks at 70, 80 and 90 on the way. It tries 10,000 possible futures, good and bad.',
+        text: 'How likely your money is to last to 100, in plain words, after trying 10,000 possible futures, good and bad. Tap 70, 80 or 90 to see those ages.',
       },
       {
         at: { name: 'retire' },

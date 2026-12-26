@@ -5,6 +5,8 @@
 (function(){
   'use strict';
   const PATHS = 10000, YEARS = 200;
+  // the steps of shade in the savings graph: 1%, then 5% to 95%, then 99%
+  const LEVELS = [0.01].concat(Array.from({length: 19}, (_, i) => (i + 1) / 20), 0.99);
   let Z = null;
   function draws(){
     if (Z) return Z;
@@ -206,7 +208,10 @@
         if (out[k] >= N + 5) n.five++;
       }
       const s = out.slice().sort(), age = f => p.age + s[Math.floor(f * (PATHS - 1))];
-      return {n, chance: n[100] / PATHS, bad: age(0.1), mid: age(0.5), good: age(0.9)};
+      // when the money runs out before an age, how old you usually are by then (the middle one), or null if it never does
+      const early = {};
+      for (const a of [70, 80, 90, 100]){ let lo = 0, hi = PATHS; while (lo < hi){ const m = (lo + hi) >> 1; if (p.age + s[m] < a) lo = m + 1; else hi = m; } early[a] = lo ? p.age + s[lo >> 1] : null; }
+      return {n, early, chance: n[100] / PATHS, bad: age(0.1), mid: age(0.5), good: age(0.9)};
     }
     // what each future needs when you stop work to last to an age. partner: still adding after that. The same whatever you add, so kept.
     const needs = {};
@@ -340,16 +345,23 @@
       }
       return r;
     }
-    // the savings at each age up to 100, for the graph: a bad run, the middle and a good run, from some of the futures
+    // The savings at each age up to 100, for the graph. q: from the worst 1 in 100 to the best 1 in 100, in the steps of LEVELS (the middle one is
+    // the middle). gone: the share of futures that have run out by each age. Uses every future unless told to use fewer.
+    const curves = new Map();
     function curve(X, count){
-      const K = count || 4000, n = at100 + 1, f = {n, v: new Float32Array(K * n)}, col = new Float32Array(K), {atL} = outs(X, undefined, f, K), r = {bad: [], mid: [], good: []};
+      const K = count || PATHS, id = X + '|' + K;
+      if (curves.has(id)) return curves.get(id);
+      const n = at100 + 1, f = {n, v: new Float32Array(K * n)}, col = new Float32Array(K), {out, atL} = outs(X, undefined, f, K), r = {q: LEVELS.map(() => []), gone: new Array(n).fill(0)};
+      for (let k = 0; k < K; k++) for (let y = Math.max(0, Math.floor(out[k]) + 1); y < n; y++) r.gone[y] += 1 / K;
       for (let y = 0; y < n; y++){
         for (let k = 0; k < K; k++) col[k] = y === at100 ? atL[k] : f.v[k * n + y];
-        col.sort(); r.bad.push(col[Math.floor(0.1 * (K - 1))]); r.mid.push(col[Math.floor(0.5 * (K - 1))]); r.good.push(col[Math.floor(0.9 * (K - 1))]);
+        col.sort(); LEVELS.forEach((l, i) => r.q[i].push(col[Math.floor(l * (K - 1))]));
       }
+      if (curves.size > 3) curves.clear();
+      curves.set(id, r);
       return r;
     }
     return {rules, share, near, curve, parts: hold ? parts : null, run, amount, chanceAt, stops, fan, required};
   }
-  window.MMA.sim = {PATHS, open};
+  window.MMA.sim = {PATHS, LEVELS, open};
 })();

@@ -17,7 +17,7 @@ Money Tracking is a personal money app for a phone. You log spending, income and
 
 As of 26 December 2026:
 
-- **Version:** 1.34.0, released 26 December. 97 versions are tagged, from v0.2.0 to v1.34.0.
+- **Version:** 1.35.0, released 26 December. 98 versions are tagged, from v0.2.0 to v1.35.0.
 - **Unmerged work:** none. All earlier pull requests were merged. Six old branches remain on GitHub, but their work is already in `main`.
 - **Issues and review comments:** none on GitHub.
 - **Known problems and gaps:**
@@ -29,6 +29,16 @@ As of 26 December 2026:
 ## Latest changes
 
 Newest first. Every pull request or push adds an entry here, with what was asked, added, changed, removed and kept, the decisions and their reasons, and what was and wasn't checked.
+
+### 2026-12-26: A plainer answer and a shaded graph in the calculator (1.35.0)
+
+- **Asked for:** a savings graph that shows where the 10,000 futures gather, so people who don't understand percentages aren't scared by them.
+- **Added:** one plain sentence at the top of the plan, buttons for 70, 80, 90 and 100, ten steps of shade, and an orange strip for futures that have run out. Built in the calculator's own repository first, then copied here.
+- **Changed:** the exact chance is small, under the graph. The shade covers 98 of every 100 futures; before, 80.
+- **Removed:** the big percentage and the separate line about bad years.
+- **Kept:** every chance, the list of steps, and the encouraging text for plans under 50%.
+- **Decisions:** the stepped shade, the orange, no dots, and seeing a prototype first (owner). The calculator's own report has the details.
+- **Checked:** tests in both repositories, the build, and the plan inside the built app in a browser at phone size with made-up amounts. **Not checked:** real phones.
 
 ### 2026-12-26: Whole account or only my part, in the calculator (1.34.0)
 
