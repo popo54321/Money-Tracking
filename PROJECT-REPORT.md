@@ -17,7 +17,7 @@ Money Tracking is a personal money app for a phone. You log spending, income and
 
 As of 26 December 2026:
 
-- **Version:** 1.35.0, released 26 December. 98 versions are tagged, from v0.2.0 to v1.35.0.
+- **Version:** 1.35.1, released 26 December. 99 versions are tagged, from v0.2.0 to v1.35.1.
 - **Unmerged work:** none. All earlier pull requests were merged. Six old branches remain on GitHub, but their work is already in `main`.
 - **Issues and review comments:** none on GitHub.
 - **Known problems and gaps:**
@@ -29,6 +29,15 @@ As of 26 December 2026:
 ## Latest changes
 
 Newest first. Every pull request or push adds an entry here, with what was asked, added, changed, removed and kept, the decisions and their reasons, and what was and wasn't checked.
+
+### 2026-12-26: "What if I stop" is easy to find in the calculator (1.35.1)
+
+- **Asked for:** the owner couldn't find "what if I stop at age X". It was hidden on plans below a 75% chance.
+- **Added:** "What if I stop work at another age?" under the graph.
+- **Changed:** "What if I stop adding money?" always shows, and its slider gives the chance for the age picked.
+- **Removed:** nothing.
+- **Decisions:** built as a fix, in the calculator's own repository first; its report has the details.
+- **Checked:** tests in both repositories and the build. **Not checked:** real phones.
 
 ### 2026-12-26: A plainer answer and a shaded graph in the calculator (1.35.0)
 

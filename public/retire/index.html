@@ -268,9 +268,14 @@
     <div class="sttab" id="stTargets"></div>
   </div>
   <div class="pane" id="pStop" data-title="lc.stop">
+    <div class="stbox" id="stPickBox">
+      <div class="stop-head"><label for="stop" id="stopLbl"></label><output id="stopOut" for="stop"></output></div>
+      <input type="range" id="stop" min="30" max="60" step="1" value="45">
+      <div id="stPick" aria-live="polite"></div>
+    </div>
     <p class="ratio" id="stStop"></p>
     <div class="chart"><canvas id="stopChart" role="img"></canvas></div>
-    <p class="small" data-t="st.stopRule"></p>
+    <p class="small" id="stStopRule" data-t="st.stopRule"></p>
     <h3 data-t="scen.h"></h3><p class="note" data-t="scen.intro"></p>
     <div class="row cc" id="coastRow" hidden><span class="tag" data-t="coast.tag"></span><div>
       <p class="name" data-t="coast.name"></p>
@@ -287,8 +292,6 @@
     </ul>
     <div class="chart"><canvas id="potChart" role="img"></canvas></div>
     <div class="stopper">
-      <div class="stop-head"><label for="stop" id="stopLbl"></label><output id="stopOut" for="stop"></output></div>
-      <input type="range" id="stop" min="30" max="60" step="1" value="45">
       <p class="compare-title" id="cTitle"></p>
       <div class="compare">
         <div><span id="dFull"></span><strong id="cFull"></strong></div>

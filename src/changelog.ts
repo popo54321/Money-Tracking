@@ -11,6 +11,16 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.35.1',
+    date: '2026-12-26',
+    title: '“What if I stop” is easy to find again',
+    notes: [
+      'In “Will my money be enough?”, “What if I stop adding money?” is now always under the graph. Before, it hid itself when your chance was below 75%.',
+      'Its slider is at the top: pick an age and see your chance of lasting to 100 straight away.',
+      '“What if I stop work at another age?” sits next to it.',
+    ],
+  },
+  {
     version: '1.35.0',
     date: '2026-12-26',
     title: 'A plainer answer in the calculator',
