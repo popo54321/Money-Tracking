@@ -751,6 +751,13 @@
   }
 
   /* ---------- stop slider ---------- */
+  // only what depends on the age picked, so the slider answers at once
+  function setStop(N){
+    const {p, R} = state;
+    R.N = clamp(Math.round(N), 0, p.years); R.stopRes = run(R.q, {stop: R.N * 12}); $('stop').value = p.age + R.N;
+    renderStop(p, R); renderRetirement(p, R); if (potChart) updateCharts(p, R);
+    if (open.id === 'pStop') paintStop();
+  }
   function renderStop(p, R){
     const q = R.q, H = q.H, N = R.N, stopAge = p.age + N;
     const full = R.keep.pot[H], stopped = R.stopRes.pot[H], Dl = full - stopped;
@@ -1986,7 +1993,7 @@
         R.stops = S0.stops(p.X);
         const y = R.stops.findIndex(c => st0.chance - c < STOP_COST - 1e-9);
         // only for a plan that would still pass after stopping
-        if (xTotal(p) > 0 && y >= 0 && y < p.years && R.stops[y] >= PASS){ R.m1 = y * 12; R.early = run(R.q, {stop: R.m1}); R.lowEarly = run(R.qLow, {stop: R.m1}); }
+        if (xTotal(p) > 0 && y >= 0 && y < p.years && R.stops[y] >= PASS){ R.m1 = y * 12; R.early = run(R.q, {stop: R.m1}); R.lowEarly = run(R.qLow, {stop: R.m1}); if (!ui.touched) setStop(y); }
         renderDecision(p, R);
         sum0 = renderSummary(p, R); sortChecks(); renderSmall(p);
         paintLinks();
@@ -2307,11 +2314,15 @@
       const sw = sweet.v;
       if (!weak()) rows.push(['ways', t('ln.better'), t('ln.better.s')]);
       if (!weak() && !state.p.stopped) near.push(['pEnough', t('lc.enough'), sw && sw.X ? t('ln.about', {x: money(tidy(sw.X))}) : '']);
-      if (state.R.m1 !== null) near.push(['pStop', t('lc.stop'), t('ln.age', {a: state.p.age + state.R.m1 / 12})]);
+      // always there while there's something to stop, not only when stopping early would still pass
+      if (!state.p.stopped && state.p.years > 0){
+        if (xTotal(state.p) > 0) near.push(['pStop', t('lc.stop'), state.R.m1 !== null ? t('ln.could', {a: state.p.age + state.R.m1 / 12}) : '']);
+        near.push(['retire', t(state.p.keeps ? 'ed.retireK' : 'ln.work'), t('ln.age', {a: state.p.retire}), 'ed']);
+      }
     }
     if (st0) rows.push(['compare', t('ln.else'), '']);
     rows.push(['closer', t('ln.closer'), '']);
-    const row = ([k, a, b]) => '<button type="button" class="row1" data-pane="' + k + '"><span>' + esc(a) + '</span><small>' + esc(b) + ' ›</small></button>';
+    const row = ([k, a, b, to]) => '<button type="button" class="row1" data-' + (to || 'pane') + '="' + k + '"><span>' + esc(a) + '</span><small>' + esc(b) + ' ›</small></button>';
     el.innerHTML = rows.map(row).join('');
     if ($('ansLinks')) $('ansLinks').innerHTML = near.map(row).join('');
     // where adding could stop, marked on the graph
@@ -2741,23 +2752,26 @@
   }
   function paintStop(){
     const {p, R} = state;
+    $('stPickBox').hidden = !st0 || xTotal(p) <= 0 || p.years < 1; $('stPick').innerHTML = '';
     if (!st0){ $('stStop').textContent = t('ans.none'); return; }
     if (!R.stops){ $('stStop').textContent = t('busy'); return; }
+    const freedBy = from => { let s = 0; for (let m = from; m < p.years * 12; m++){ const v = R.keep.co[m]; s += unitCash ? v * Math.pow(1 + p.infl, (m + 1) / 12) : v; } return s; };
+    // the age picked on the slider
+    const c = R.stops[R.N];
+    $('stPick').innerHTML = '<p class="stbig"><b>' + pc(c) + '</b> ' + esc(t('st.pick')) + '</p><p class="sm">' + esc(R.N >= p.years ? t('st.pickAll', {r: p.retire}) : t('st.pickS', {f: outOf(c), c: pc(st0.chance), r: p.retire, m: money(freedBy(R.N * 12))})) + '</p>';
     let txt;
     if (xTotal(p) <= 0) txt = t('st.stopZero');
     else if (st0.chance < PASS) txt = t('st.stopLow');
     else if (R.m1 === null) txt = t('st.stopNever', {r: p.retire});
     else {
-      let freed = 0;
-      for (let m = R.m1; m < p.years * 12; m++){ const v = R.keep.co[m]; freed += unitCash ? v * Math.pow(1 + p.infl, (m + 1) / 12) : v; }
-      txt = t(R.m1 === 0 ? 'st.stopNow' : 'st.stopAt', {a: p.age + R.m1 / 12, b: pc(R.stops[R.m1 / 12]), c: pc(st0.chance), r: p.retire, m: money(freed)});
+      txt = t(R.m1 === 0 ? 'st.stopNow' : 'st.stopAt', {a: p.age + R.m1 / 12, b: pc(R.stops[R.m1 / 12]), c: pc(st0.chance), r: p.retire, m: money(freedBy(R.m1))});
     }
-    $('stStop').textContent = txt;
+    $('stStop').textContent = txt; $('stStopRule').hidden = R.m1 === null;
     if (!stopChart) return;
     const C = potChart.$colours;
     stopChart.data.datasets[0].data = R.stops.map((y, i) => ({x: p.age + i, y: y * 100}));
     stopChart.options.scales.x.min = p.age; stopChart.options.scales.x.max = p.retire;
-    stopChart.$mk = {tagText: C.surface, labelBg: C.bg, vlines: R.m1 === null ? [] : [{x: p.age + R.m1 / 12, label: t('st.stopTag', {a: p.age + R.m1 / 12}), color: C.s1}], hlines: []}; stopChart.update('none');
+    stopChart.$mk = {tagText: C.surface, labelBg: C.bg, vlines: (R.m1 === null || R.m1 === R.N * 12 ? [] : [{x: p.age + R.m1 / 12, label: t('st.stopTag', {a: p.age + R.m1 / 12}), color: C.s1}]).concat({x: p.age + R.N, label: t('st.pickTag', {a: p.age + R.N}), color: C.stop}), hlines: []}; stopChart.update('none');
   }
   function paintSure(){
     const {p, R} = state;
@@ -3274,7 +3288,7 @@
     const v = parseFloat(s);
     if (isFinite(v)){ const f = Math.round(v).toLocaleString('en-GB'); if (el.dataset.mirror) $(el.dataset.mirror).value = f; if (f !== el.value){ el.value = f; render(); } }
   });
-  $('stop').addEventListener('input', () => { ui.touched = true; ui.stopAge = +$('stop').value; render(); });
+  $('stop').addEventListener('input', () => { if (!state) return; ui.touched = true; ui.stopAge = +$('stop').value; setStop(ui.stopAge - state.p.age); saveAll(); });
   $('lvFuture').closest('details').addEventListener('toggle', e => { if (e.target.open) startHow(); });
   $('imgBtn').addEventListener('click', saveImage);
   $('imgShortBtn').addEventListener('click', saveShort);
