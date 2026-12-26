@@ -2540,13 +2540,16 @@
   }
 
   /* ---------- investments kept in Money Tracking ---------- */
-  // The app hands over each investment on its own: [{id, name, value, monthly, kind, by}] in its main currency. Here someone ticks the ones
+  // The app hands over each investment on its own: [{id, name, value, monthly, kind, by, mine}] in its main currency. Here someone ticks the ones
   // that are for later in life and says what each is most like. In the split each keeps its id (src) and name (n), so its value can be
   // brought up to date later without losing the rest. by: whose it is, when it's shared from another phone.
+  // mine: {value, monthly} of this person's own part, when it's owned together. value and monthly are then the whole account's, which is
+  // what counts unless they pick “only my part” (kept in the split as mine: 1).
   function appHoldings(){
     if (!HOST || !HOST.holdings) return [];
     try { return HOST.holdings().filter(h => h.value > 0); } catch(e){ return []; }
   }
+  const cut = (h, mine) => mine && h.mine ? h.mine : h;
   // what a name most likely is, or null when it doesn't say
   const KINDS = [['btc', /bitcoin|\bbtc\b|บิตคอยน์|บิทคอยน์/i], ['gold', /\bgold\b|ทอง/i], ['ndx', /nasdaq|\bqqqm?\b|\bndx\b/i], ['sp500', /s\s?&\s?p|\bsp\s?500|us\s?500|\bvoo\b|\bspy\b|\bivv\b/i],
     ['reit', /\breits?\b|property|อสังหา/i], ['mmf', /money market|\bmmf\b|ตลาดเงิน/i], ['thbond', /thai bond|ตราสารหนี้|พันธบัตร/i], ['bond', /\bbonds?\b|treasur|\bbndw?\b/i],
@@ -2566,8 +2569,8 @@
   function openApp(){
     const now = partsNow(), linked = now.some(h => h.src);
     ap = {now, keep: linked, rest: now.filter(h => !h.src), stopped: inSetup() ? !!ui.a.stopped : state.p.stopped,
-      rows: appHoldings().map(h => { const was = now.find(x => x.src === h.id), k = guessKind(h);
-        return {id: h.id, name: h.name, by: h.by, value: Math.round(h.value), was, sure: !!was || !!k, on: linked ? !!was : !h.by, p: was ? was.p : k || 'mix', m: was ? was.m : Math.round(h.monthly || 0)}; })};
+      rows: appHoldings().map(h => { const was = now.find(x => x.src === h.id), k = guessKind(h), mine = !!(was && was.mine && h.mine);
+        return {id: h.id, name: h.name, by: h.by, h, mine, value: Math.round(cut(h, mine).value), was, sure: !!was || !!k, on: linked ? !!was : !h.by, p: was ? was.p : k || 'mix', m: was ? was.m : Math.round(cut(h, mine).monthly || 0)}; })};
     openSheet('ap', t('ap.h'), '<div id="apBox"></div>', {again: () => { openSheet('ap', t('ap.h'), '<div id="apBox"></div>', {replace: true}); drawApp(); }});
     drawApp();
   }
@@ -2575,7 +2578,8 @@
   function drawApp(){
     const box = $('apBox'); if (!box) return;
     box.innerHTML = '<p class="note">' + esc(t('ap.s')) + '</p>' + ap.rows.map((r, i) => '<div class="spart"><label class="tog"><input type="checkbox" data-ap="' + i + '" data-k="on"' + (r.on ? ' checked' : '') + '> <span><b>' + esc(r.name) + '</b><small>' + esc(join([money(r.value), r.by ? t('ap.by', {n: r.by}) : ''], ' · ')) + '</small></span></label>' +
-      (r.on ? '<label class="mini"><span>' + esc(t('ap.kind')) + '</span><span class="box"><select data-ap="' + i + '" data-k="p">' + placeOpts(r.p) + '</select></span></label>' +
+      (r.on ? (r.h.mine ? '<label class="mini"><span>' + esc(t('ap.whose')) + '</span><span class="box"><select data-ap="' + i + '" data-k="w">' + ['all', 'mine'].map(k => '<option value="' + k + '"' + ((k === 'mine') === r.mine ? ' selected' : '') + '>' + esc(t('ap.' + k, {x: money(Math.round(cut(r.h, k === 'mine').value))})) + '</option>').join('') + '</select></span></label>' : '') +
+        '<label class="mini"><span>' + esc(t('ap.kind')) + '</span><span class="box"><select data-ap="' + i + '" data-k="p">' + placeOpts(r.p) + '</select></span></label>' +
         (ap.stopped ? '' : '<label class="mini side"><span>' + esc(t('sp.m')) + '</span><span class="box"><input data-ap="' + i + '" data-k="m" inputmode="decimal" autocomplete="off" value="' + num(r.m) + '"></span></label>') + (r.sure ? '' : '<p class="sm">' + esc(t('ap.check')) + '</p>') : '') + '</div>').join('') +
       (apRest() > 0 ? '<label class="tog"><input type="checkbox" id="apKeep"' + (ap.keep ? ' checked' : '') + '> <span>' + esc(t('ap.keep', {x: money(apRest())})) + '<small>' + esc(t('ap.keep.s')) + '</small></span></label>' : '') +
       '<p class="sptot" id="apTot"></p><p class="sm" id="apStay"></p><p class="warn" id="apErr" role="alert"></p><div class="btns"><button type="button" class="bigbtn" id="apGo">' + esc(t(inSetup() ? 'ap.use' : 'sp.see')) + '</button></div>' + (ap.stopped ? '' : '<p class="sm">' + esc(t('ap.m')) + '</p>');
@@ -2591,7 +2595,7 @@
   function apParts(){
     const from = [], ps = [];
     const add = (h, old) => { if (h.p === 'own'){ if (h.g === undefined) h.g = 7; if (h.v === undefined) h.v = 15; } from.push(old); ps.push(h); };
-    ap.rows.filter(r => r.on).forEach(r => { const w = r.was, h = {p: r.p, n: r.name, src: r.id, a: r.value, m: ap.stopped ? 0 : r.m};
+    ap.rows.filter(r => r.on).forEach(r => { const w = r.was, h = {p: r.p, n: r.name, src: r.id, a: r.value, m: ap.stopped ? 0 : r.m}; if (r.mine) h.mine = 1;
       if (w){ if (w.p === r.p) ['g', 'v'].forEach(k => { if (w[k] !== undefined) h[k] = w[k]; }); if (w.rule){ h.rule = w.rule; h.to = w.to; } } add(h, w); });
     if (ap.keep) ap.rest.forEach(h => add(Object.assign({}, h), h));
     // where the money goes after a stop rule was kept as a row number, so point it at the same place in the new list
@@ -2601,7 +2605,12 @@
   function apEdit(e){
     const el = e.target, r = ap.rows[+el.dataset.ap], k = el.dataset.k;
     if (k === 'm'){ r.m = Math.max(0, parseFloat(el.value.replace(/[^0-9.]/g, '')) || 0); return apTotal(); }
-    if (k === 'p'){ r.p = el.value; r.sure = true; } else r.on = el.checked;
+    if (k === 'p'){ r.p = el.value; r.sure = true; }
+    else if (k === 'w'){
+      // the monthly amount follows, unless they typed their own
+      const m = () => Math.round(cut(r.h, r.mine).monthly || 0), same = r.m === m();
+      r.mine = el.value === 'mine'; r.value = Math.round(cut(r.h, r.mine).value); if (same) r.m = m();
+    } else r.on = el.checked;
     const top = $('sheetIn').scrollTop; drawApp(); $('sheetIn').scrollTop = top;
     const f = $('apBox').querySelector('[data-ap="' + el.dataset.ap + '"][data-k="' + k + '"]'); if (f) f.focus({preventScroll: true});
   }
@@ -2626,7 +2635,7 @@
   function paintApp(){
     const b = $('apBtn'), hs = appHoldings(); b.hidden = !hs.length || !!trial.place;
     if (b.hidden) return;
-    const mine = partsNow().filter(h => h.src), a = mine.reduce((s, h) => s + h.a, 0), v = mine.reduce((s, h) => s + ((hs.find(x => x.id === h.src) || {}).value || 0), 0);
+    const mine = partsNow().filter(h => h.src), a = mine.reduce((s, h) => s + h.a, 0), v = mine.reduce((s, h) => { const x = hs.find(y => y.id === h.src); return s + (x ? cut(x, h.mine).value : 0); }, 0);
     b.textContent = mine.length && Math.abs(v - a) > Math.max(1, a * 0.005) ? t('ap.upd', {a: money(a), b: money(v)}) : t(mine.length ? 'ap.again' : 'ap.btn');
   }
 

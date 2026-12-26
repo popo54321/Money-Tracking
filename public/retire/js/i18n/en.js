@@ -1099,6 +1099,7 @@ MMA.i18n.en = {
   'ap.s': 'Tick what you’re keeping for later in life, and leave out money you’ll need sooner. Each one stays separate, so say what it’s most like.',
   'ap.kind': 'Most like',
   'ap.by': 'from {n}',
+  'ap.whose': 'How much to count', 'ap.all': 'The whole account: {x}', 'ap.mine': 'Only my part: {x}',
   'ap.check': 'The name doesn’t say what this is, so please check it.',
   'ap.keep': 'Also keep the {x} typed here',
   'ap.keep.s': 'Leave this off if it’s the same money.',

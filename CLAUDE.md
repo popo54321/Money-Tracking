@@ -104,7 +104,7 @@ npm run build     # dist/
   - `investmentStatus` uses the average-cost method: money moved out takes out capital in the same share as value.
   - Owned-together accounts (`coOwn`) split value by units, like a fund (`coOwnStatus`).
   - Each person's starting part can be real broker units (`coOwn.start.parts[].units`).
-- **Calculator (`screens/Retire.tsx`):** the page asks the app through `window.mtCalcHost`. `holdings()` (maths in `domain/calcHoldings.ts`) gives each investment on its own, only my part of an owned-together one, and the usual monthly amount (middle one of the last 3 full months). During the tour `demo` gives example numbers that the page never saves.
+- **Calculator (`screens/Retire.tsx`):** the page asks the app through `window.mtCalcHost`. `holdings()` (maths in `domain/calcHoldings.ts`) gives each investment on its own, the whole of an owned-together one plus `mine` (only my part; the calculator lets the person pick, whole first), and the usual monthly amount (middle one of the last 3 full months). During the tour `demo` gives example numbers that the page never saves.
 - **Tours:** guided tours live in `components/Tour.tsx` and use example money from `services/demo.ts`. When you add a visible feature, consider adding a tour step.
 - **Known flaky outside things:**
   - The GitHub API sometimes returns 500/502. Check whether the merge actually happened before retrying.

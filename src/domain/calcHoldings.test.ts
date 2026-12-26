@@ -79,7 +79,7 @@ describe('investments for the calculator', () => {
     expect(r[0].value).toBeCloseTo(0.102 * 3000000, 0);
   });
 
-  it('takes only my part of one owned together, and says whose a shared one is', () => {
+  it('gives the whole of one owned together and my part of it, and says whose a shared one is', () => {
     const shared = { mine: true, ownerDevice: 'me', ownerName: 'Me', members: ['other'] };
     const co = acc({ id: 'co', name: 'Fund', shared, coOwn: { editors: 'all', owners: { me: 'Me', other: 'Other' } } });
     const theirs = acc({
@@ -99,8 +99,30 @@ describe('investments for the calculator', () => {
         ],
       });
     const r = run([co, theirs], [both('2026-04-05'), both('2026-05-05')], 'me');
-    expect(r[0].value).toBeCloseTo(800, 6);
-    expect(r[0].monthly).toBeCloseTo(400, 6);
+    expect(r[0].value).toBeCloseTo(2000, 6);
+    expect(r[0].monthly).toBeCloseTo(1000, 6);
+    expect(r[0].mine?.value).toBeCloseTo(800, 6);
+    expect(r[0].mine?.monthly).toBeCloseTo(400, 6);
+    expect(r[1].mine).toBeUndefined();
     expect(r[1]).toMatchObject({ value: 70, by: 'Other' });
+  });
+
+  it('gives the full balance in the main currency when the parts were typed in and one is tiny', () => {
+    const usd = acc({
+      id: 'usd',
+      name: 'US fund',
+      currency: 'USD',
+      openingBalance: 1000,
+      shared: { mine: true, ownerDevice: 'me', ownerName: 'Me', members: ['other'] },
+      coOwn: {
+        editors: 'owner',
+        owners: { me: 'Me', other: 'Other' },
+        start: { at: 5, parts: { me: { capital: 9, value: 10, units: 1 }, other: { capital: 900, value: 990, units: 99 } } },
+      },
+    });
+    const later = move({ kind: 'adjust', accountId: 'usd', amount: 100, createdAt: 9, date: '2026-06-01' });
+    const [h] = run([usd], [later], 'me');
+    expect(h.value).toBeCloseTo(33000, 6);
+    expect(h.mine?.value).toBeCloseTo(330, 6);
   });
 });

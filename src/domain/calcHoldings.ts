@@ -12,10 +12,12 @@ import { holdingStatus, isBtcAccount, isGoldAccount } from './wealth';
 export interface CalcHolding {
   id: string;
   name: string;
-  /** worth now, in the main currency (only this person's part when it's owned together) */
+  /** worth now, in the main currency (everyone's parts added up when it's owned together) */
   value: number;
   /** what goes in during a usual month, in the main currency */
   monthly: number;
+  /** this person's own part, when it's owned together: the calculator asks which of the two to count */
+  mine?: { value: number; monthly: number };
   /** what it is, when that's certain */
   kind?: 'btc' | 'gold';
   /** whose it is, when another phone shares it and it isn't owned together */
@@ -47,25 +49,29 @@ export function calcHoldings(
   const out: CalcHolding[] = live
     .filter((a) => isInvestmentAccount(a) && !isBtcAccount(a) && !isGoldAccount(a))
     .map((a) => {
-      const id = me ?? a.shared?.ownerDevice ?? '';
-      const share = a.coOwn && coOwnStatus(a, txs, categories, id).shares.find((s) => s.id === id);
-      const value = a.coOwn ? (share?.value ?? 0) : investmentStatus(a, txs, categories).value;
-      const moves = txs
-        .filter((t) => putIn(t, new Set([a.id])))
-        .map((t) => {
-          const all = txDelta(t, a.id);
-          const mine = a.coOwn
-            ? portions(t, t.forWhom ?? t.remoteAuthor?.id ?? id, all)
-                .filter(([who]) => who === id)
-                .reduce((x, [, n]) => x + n, 0)
-            : all;
-          return { date: t.date, amount: accountValue(a, mine, rates, currency) ?? 0 };
-        });
+      const main = (n: number) => accountValue(a, n, rates, currency) ?? 0;
+      const moves = txs.filter((t) => putIn(t, new Set([a.id])));
+      const usual = (part: (t: Tx) => number) =>
+        usualMonth(
+          moves.map((t) => ({ date: t.date, amount: main(part(t)) })),
+          today,
+        );
+      let mine: CalcHolding['mine'];
+      if (a.coOwn) {
+        const id = me ?? a.shared?.ownerDevice ?? '';
+        const share = coOwnStatus(a, txs, categories, id).shares.find((s) => s.id === id);
+        const myPart = (t: Tx) =>
+          portions(t, t.forWhom ?? t.remoteAuthor?.id ?? id, txDelta(t, a.id))
+            .filter(([who]) => who === id)
+            .reduce((x, [, n]) => x + n, 0);
+        if (share && share.value > 0) mine = { value: main(share.value), monthly: usual(myPart) };
+      }
       return {
         id: a.id,
         name: a.name,
-        value: accountValue(a, value, rates, currency) ?? 0,
-        monthly: usualMonth(moves, today),
+        value: main(investmentStatus(a, txs, categories).value),
+        monthly: usual((t) => txDelta(t, a.id)),
+        ...(mine ? { mine } : {}),
         ...(a.shared && !a.shared.mine && !a.coOwn ? { by: a.shared.ownerName } : {}),
       };
     });

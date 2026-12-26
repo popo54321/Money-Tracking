@@ -11,6 +11,16 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.34.0',
+    date: '2026-12-26',
+    title: 'Whole account or only my part, in the calculator',
+    notes: [
+      'In “Will my money be enough?”, each investment owned together now asks how much to count: the whole account or only your part. Both amounts are shown, so it’s clear why one can be much smaller.',
+      'The whole account counts at first. Before, only your own part did, without saying so.',
+      'If your plan already uses one, open the calculator and tap the button that says Money Tracking now has a different amount. When you count the whole account, check that the spending in your plan covers the same people.',
+    ],
+  },
+  {
     version: '1.33.1',
     date: '2026-12-23',
     title: 'Clearer heading in the calculator',
