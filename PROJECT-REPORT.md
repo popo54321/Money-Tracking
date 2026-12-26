@@ -15,10 +15,10 @@ Money Tracking is a personal money app for a phone. You log spending, income and
 
 ## Where it stands now
 
-As of 24 December 2026:
+As of 26 December 2026:
 
-- **Version:** 1.33.1, released 23 December (PR #99). 96 versions are tagged, from v0.2.0 to v1.33.1.
-- **Unmerged work:** none. All 99 pull requests were merged. Six old branches remain on GitHub, but their work is already in `main`.
+- **Version:** 1.34.0, released 26 December. 97 versions are tagged, from v0.2.0 to v1.34.0.
+- **Unmerged work:** none. All earlier pull requests were merged. Six old branches remain on GitHub, but their work is already in `main`.
 - **Issues and review comments:** none on GitHub.
 - **Known problems and gaps:**
   - The README is behind the app. It still describes "Wealth preserve" and "Hold in full", which became "Investments & wealth" (PR #70) and a three-way choice (PR #41).
@@ -29,6 +29,16 @@ As of 24 December 2026:
 ## Latest changes
 
 Newest first. Every pull request or push adds an entry here, with what was asked, added, changed, removed and kept, the decisions and their reasons, and what was and wasn't checked.
+
+### 2026-12-26: Whole account or only my part, in the calculator (1.34.0)
+
+- **Asked for:** the owner saw a much smaller amount in "Will my money be enough?" than on the Accounts page and thought the conversion was wrong. It was only their own part of an investment owned together. They asked for the whole sum, then for a choice on each shared account.
+- **Added:** "How much to count" on each investment owned together: the whole account or only my part, with both amounts shown. The calculator's own repository was changed first, then copied here.
+- **Changed:** the whole account counts at first; before, only one's own part did. The suggested monthly amount follows the choice.
+- **Removed:** nothing.
+- **Kept:** the currency conversion, which was right. Plans already saved keep their old amount until the person accepts the update the calculator offers.
+- **Decisions:** a choice for each account (owner). The whole account comes first because the owner had just asked for the whole sum.
+- **Checked:** tests in both repositories, the build, and the list in the app in a browser at phone size with made-up amounts. **Not checked:** the owner's own phones.
 
 ### 2026-12-24: This report
 
