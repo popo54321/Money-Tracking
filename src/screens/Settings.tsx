@@ -14,6 +14,8 @@ import { refreshPrices } from '../services/prices';
 import { APP_VERSION, isNative, openExternal, pickTextFile } from '../services/platform';
 import { applyWebUpdate, checkWebUpdate, installApk, isNewer, latestRelease, type ReleaseInfo } from '../services/updater';
 import { useApp } from '../state/app';
+import { Panes } from '../components/Panes';
+import { useLayoutState } from '../ui/layout';
 import { watchedCurrencies } from './Home';
 import { checkNativeUpdate, tryApplyNative } from '../services/autoUpdate';
 import { EMOJI_CHOICES } from '../ui/emoji';
@@ -237,222 +239,267 @@ export function Settings() {
     );
   };
 
+  const isNew = useLayoutState().layout === 'new';
+  const livePrices = (
+    <>
+      <Section title="🌈 Live prices">
+        <div className="small">
+          Exchange rates: {prices.ratesFetchedAt ? `${prices.ratesSource}, ${fmtAgo(prices.ratesFetchedAt)}` : prices.ratesSource}
+        </div>
+        <div className="small">
+          BTC price:{' '}
+          {prices.btcFetchedAt ? `${prices.btcSource}, ${fmtAgo(prices.btcFetchedAt)}` : (prices.btcSource ?? 'not yet')}
+        </div>
+        <div className="tiny muted mt">
+          Only these use the internet. Everything else works offline. Saved prices are used until the next update.
+        </div>
+        <div className="cat-group-name">Shown on Home</div>
+        <div className="chips">
+          <span className="chip on">🔒 BTC</span>
+          <span className="chip on">🔒 Gold</span>
+          {watchedCurrencies(settings.watchCurrencies, settings.defaultCurrency).map((c, _i, list) => (
+            <button
+              key={c}
+              className="chip"
+              aria-label={`Stop watching ${c}`}
+              onClick={() => updateSettings({ watchCurrencies: list.filter((x) => x !== c) })}
+            >
+              {c} ✕
+            </button>
+          ))}
+          <button className="chip" onClick={() => setWatchOpen(true)}>
+            ＋ Currency
+          </button>
+        </div>
+        <div className="tiny muted mt">BTC and gold are always shown. Add as many currencies as you like.</div>
+        <button
+          className="btn sky block mt"
+          disabled={busy}
+          onClick={async () => {
+            setBusy(true);
+            const r = await refreshPrices(true);
+            setBusy(false);
+            toast(r.ok ? '🌈 Updated' : r.error === 'offline' ? '📴 Offline' : `😿 ${r.error}`);
+          }}
+        >
+          ↻ Update prices now
+        </button>
+      </Section>
+    </>
+  );
   return (
     <>
       <Topbar title="Settings" />
       <div className="page">
-        <Section title="🧚 Users">
-          <div className="tiny muted mb">Each person has separate accounts, entries and categories.</div>
-          {profiles.map((p) => (
-            <ProfileEditor key={p.id} p={p} canDelete={profiles.length > 1} />
-          ))}
-          <button
-            className="btn block mt"
-            onClick={async () => {
-              const p = await createProfile();
-              setProfile(p.id);
-              toast(`✨ ${p.name} added`);
-            }}
-          >
-            ＋ Add a user
-          </button>
-        </Section>
-
-        <Section title="👨‍👩‍👧 Family sharing">
-          <div className="small muted mb">Link phones to share chosen accounts. Everything else stays on each phone.</div>
-          <button className="btn block" data-tour="settings-family" onClick={() => go({ name: 'family' })}>
-            Open Family sharing ›
-          </button>
-        </Section>
-
-        <Section title="🎨 Theme">
-          <div className="theme-grid mb">
-            {SKINS.map((t) => (
-              <button
-                key={t.id}
-                className={`theme-tile ${skin.id === t.id ? 'on' : ''}`}
-                onClick={() => set({ skin: t.id })}
-                aria-pressed={skin.id === t.id}
-              >
-                <span className="theme-icon">{t.mascot ? <Mascot kind={t.mascot} size={38} /> : t.icon}</span>
-                <span className="bold">{t.label}</span>
-                <span className="tiny muted">{t.desc}</span>
-              </button>
-            ))}
-          </div>
-          <Seg
-            value={settings.theme}
-            onChange={(v) => set({ theme: v })}
-            options={[
-              { v: 'system', label: 'Auto' },
-              { v: 'light', label: '☀️ Light' },
-              { v: 'dark', label: '🌙 Dark' },
-            ]}
-          />
-          <ToggleRow
-            title="📳 Vibrate when typing"
-            desc={isNative() ? 'A light buzz on each calculator key' : 'Android only: iPhone does not let web apps vibrate'}
-            on={settings.vibrate !== false}
-            onChange={(v) => set({ vibrate: v })}
-          />
-        </Section>
-
-        <Section title="💱 Money">
-          <Field label="Main currency" hint="Totals, net worth and summaries are shown in this currency.">
-            <button type="button" className="amount-field" onClick={() => setCurOpen(true)}>
-              {settings.defaultCurrency} <span className="cur">▾</span>
-            </button>
-          </Field>
-          <Field label="Favourite currencies" hint="Shown first when you pick a currency.">
-            <div className="chips">
-              {settings.favouriteCurrencies.map((c) => (
-                <button
-                  key={c}
-                  className="chip on"
-                  onClick={() => set({ favouriteCurrencies: settings.favouriteCurrencies.filter((x) => x !== c) })}
-                >
-                  {c} ✕
-                </button>
-              ))}
-              <button className="chip" onClick={() => setFavOpen(true)}>
-                ＋
-              </button>
-            </div>
-          </Field>
-        </Section>
-
-        <Section title="💾 Backup & export">
-          <div className="small muted mb">
-            {counts
-              ? `${counts.accounts} ${counts.accounts === 1 ? 'account' : 'accounts'}, ${counts.txs} ${counts.txs === 1 ? 'entry' : 'entries'} on this ${isNative() ? 'phone' : 'device'}.`
-              : ''}{' '}
-            Last backup: {settings.lastBackupAt ? fmtAgo(settings.lastBackupAt) : 'never'}.
-            {isNative() && settings.lastAutoBackupAt
-              ? ` Daily copy in Documents/MoneyTracking (${fmtAgo(settings.lastAutoBackupAt)}).`
-              : ''}
-          </div>
-          <div className="vstack">
-            <button
-              className="btn primary block"
-              data-tour="backup"
-              onClick={async () => {
-                const r = await shareBackup();
-                if (r !== 'cancelled') toast('💾 Backup saved');
-              }}
-            >
-              💾 Save backup (Drive, email, Files…)
-            </button>
-            <button className="btn block" onClick={restore}>
-              📂 Restore from a backup file
-            </button>
-            {safetyCopy && (
-              <button
-                className="btn butter block"
-                onClick={async () => {
-                  const ok = await confirm({
-                    title: `Undo the ${safetyCopy.reason === 'currency' ? 'currency change' : safetyCopy.reason}?`,
-                    message: `Everything goes back to how it was on ${new Date(safetyCopy.at).toLocaleString()}. Anything added since is replaced.`,
-                    ok: 'Undo it',
-                  });
-                  if (!ok) return;
-                  if (await undoWithSafetyCopy()) toast('↩️ Back to how it was');
-                  setSafetyCopy(null);
-                }}
-              >
-                ↩️ Undo the last {safetyCopy.reason === 'currency' ? 'currency change' : safetyCopy.reason} (
-                {fmtAgo(safetyCopy.at)})
-              </button>
-            )}
-            <button className="btn mint block" onClick={exportAll}>
-              📄 Export all entries (CSV for Excel)
-            </button>
-          </div>
-          <div className={`small mt ${dataKept === false ? 'warn-ink' : 'muted'}`}>
-            {isNative()
-              ? '🔒 Your data is kept inside the app, with a daily copy in Documents.'
-              : dataKept
-                ? '🔒 This phone keeps the data safely. Still save a backup now and then, for example to iCloud Drive.'
-                : dataKept === false
-                  ? '⚠️ This browser may clear the data if the app isn’t opened for a while. Add it to your home screen (Share → Add to Home Screen) and save backups often.'
-                  : ''}
-          </div>
-        </Section>
-
-        <UpdateCard />
-
-        <Section title="🌈 Live prices">
-          <div className="small">
-            Exchange rates:{' '}
-            {prices.ratesFetchedAt ? `${prices.ratesSource}, ${fmtAgo(prices.ratesFetchedAt)}` : prices.ratesSource}
-          </div>
-          <div className="small">
-            BTC price:{' '}
-            {prices.btcFetchedAt ? `${prices.btcSource}, ${fmtAgo(prices.btcFetchedAt)}` : (prices.btcSource ?? 'not yet')}
-          </div>
-          <div className="tiny muted mt">
-            Only these use the internet. Everything else works offline. Saved prices are used until the next update.
-          </div>
-          <div className="cat-group-name">Shown on Home</div>
-          <div className="chips">
-            <span className="chip on">🔒 BTC</span>
-            <span className="chip on">🔒 Gold</span>
-            {watchedCurrencies(settings.watchCurrencies, settings.defaultCurrency).map((c, _i, list) => (
-              <button
-                key={c}
-                className="chip"
-                aria-label={`Stop watching ${c}`}
-                onClick={() => updateSettings({ watchCurrencies: list.filter((x) => x !== c) })}
-              >
-                {c} ✕
-              </button>
-            ))}
-            <button className="chip" onClick={() => setWatchOpen(true)}>
-              ＋ Currency
-            </button>
-          </div>
-          <div className="tiny muted mt">BTC and gold are always shown. Add as many currencies as you like.</div>
-          <button
-            className="btn sky block mt"
-            disabled={busy}
-            onClick={async () => {
-              setBusy(true);
-              const r = await refreshPrices(true);
-              setBusy(false);
-              toast(r.ok ? '🌈 Updated' : r.error === 'offline' ? '📴 Offline' : `😿 ${r.error}`);
-            }}
-          >
-            ↻ Update prices now
-          </button>
-        </Section>
-
-        {!isNative() && (
-          <Section title="📱 Install on iPhone">
-            <div className="small">
-              In Safari tap <b>Share</b> → <b>Add to Home Screen</b>. It then opens full-screen and works offline.
-            </div>
-          </Section>
-        )}
-
-        <Section title="⚠️ Start again">
-          <button
-            className="btn danger block"
-            onClick={async () => {
-              const ok = await sureTwice(
-                'Erase everything?',
-                'All accounts, entries, splits and settings on this device are deleted.',
-                'Erase',
-              );
-              if (!ok) return;
-              await saveSafetyCopy('erase');
-              await wipeAll();
-              await ensureSeeded();
-              await markDataVersion();
-              toast('🌱 Fresh start');
-            }}
-          >
-            Erase all data
-          </button>
-        </Section>
+        <Panes
+          id="settings"
+          panes={[
+            {
+              id: 'people',
+              label: 'People',
+              body: (
+                <>
+                  {' '}
+                  <Section title="🧚 Users">
+                    <div className="tiny muted mb">Each person has separate accounts, entries and categories.</div>
+                    {profiles.map((p) => (
+                      <ProfileEditor key={p.id} p={p} canDelete={profiles.length > 1} />
+                    ))}
+                    <button
+                      className="btn block mt"
+                      onClick={async () => {
+                        const p = await createProfile();
+                        setProfile(p.id);
+                        toast(`✨ ${p.name} added`);
+                      }}
+                    >
+                      ＋ Add a user
+                    </button>
+                  </Section>
+                  <Section title="👨‍👩‍👧 Family sharing">
+                    <div className="small muted mb">
+                      Link phones to share chosen accounts. Everything else stays on each phone.
+                    </div>
+                    <button className="btn block" data-tour="settings-family" onClick={() => go({ name: 'family' })}>
+                      Open Family sharing ›
+                    </button>
+                  </Section>
+                </>
+              ),
+            },
+            {
+              id: 'look',
+              label: 'Look',
+              col: 2,
+              body: (
+                <>
+                  {' '}
+                  <Section title="🎨 Theme">
+                    <div className="theme-grid mb">
+                      {SKINS.map((t) => (
+                        <button
+                          key={t.id}
+                          className={`theme-tile ${skin.id === t.id ? 'on' : ''}`}
+                          onClick={() => set({ skin: t.id })}
+                          aria-pressed={skin.id === t.id}
+                        >
+                          <span className="theme-icon">{t.mascot ? <Mascot kind={t.mascot} size={38} /> : t.icon}</span>
+                          <span className="bold">{t.label}</span>
+                          <span className="tiny muted">{t.desc}</span>
+                        </button>
+                      ))}
+                    </div>
+                    <Seg
+                      value={settings.theme}
+                      onChange={(v) => set({ theme: v })}
+                      options={[
+                        { v: 'system', label: 'Auto' },
+                        { v: 'light', label: '☀️ Light' },
+                        { v: 'dark', label: '🌙 Dark' },
+                      ]}
+                    />
+                    <ToggleRow
+                      title="📳 Vibrate when typing"
+                      desc={
+                        isNative() ? 'A light buzz on each calculator key' : 'Android only: iPhone does not let web apps vibrate'
+                      }
+                      on={settings.vibrate !== false}
+                      onChange={(v) => set({ vibrate: v })}
+                    />
+                  </Section>
+                </>
+              ),
+            },
+            {
+              id: 'money',
+              label: 'Money',
+              body: (
+                <>
+                  {' '}
+                  <Section title="💱 Money">
+                    <Field label="Main currency" hint="Totals, net worth and summaries are shown in this currency.">
+                      <button type="button" className="amount-field" onClick={() => setCurOpen(true)}>
+                        {settings.defaultCurrency} <span className="cur">▾</span>
+                      </button>
+                    </Field>
+                    <Field label="Favourite currencies" hint="Shown first when you pick a currency.">
+                      <div className="chips">
+                        {settings.favouriteCurrencies.map((c) => (
+                          <button
+                            key={c}
+                            className="chip on"
+                            onClick={() => set({ favouriteCurrencies: settings.favouriteCurrencies.filter((x) => x !== c) })}
+                          >
+                            {c} ✕
+                          </button>
+                        ))}
+                        <button className="chip" onClick={() => setFavOpen(true)}>
+                          ＋
+                        </button>
+                      </div>
+                    </Field>
+                  </Section>
+                  {isNew && livePrices}
+                </>
+              ),
+            },
+            {
+              id: 'data',
+              label: 'Backup & app',
+              col: 2,
+              body: (
+                <>
+                  {' '}
+                  <Section title="💾 Backup & export">
+                    <div className="small muted mb">
+                      {counts
+                        ? `${counts.accounts} ${counts.accounts === 1 ? 'account' : 'accounts'}, ${counts.txs} ${counts.txs === 1 ? 'entry' : 'entries'} on this ${isNative() ? 'phone' : 'device'}.`
+                        : ''}{' '}
+                      Last backup: {settings.lastBackupAt ? fmtAgo(settings.lastBackupAt) : 'never'}.
+                      {isNative() && settings.lastAutoBackupAt
+                        ? ` Daily copy in Documents/MoneyTracking (${fmtAgo(settings.lastAutoBackupAt)}).`
+                        : ''}
+                    </div>
+                    <div className="vstack">
+                      <button
+                        className="btn primary block"
+                        data-tour="backup"
+                        onClick={async () => {
+                          const r = await shareBackup();
+                          if (r !== 'cancelled') toast('💾 Backup saved');
+                        }}
+                      >
+                        💾 Save backup (Drive, email, Files…)
+                      </button>
+                      <button className="btn block" onClick={restore}>
+                        📂 Restore from a backup file
+                      </button>
+                      {safetyCopy && (
+                        <button
+                          className="btn butter block"
+                          onClick={async () => {
+                            const ok = await confirm({
+                              title: `Undo the ${safetyCopy.reason === 'currency' ? 'currency change' : safetyCopy.reason}?`,
+                              message: `Everything goes back to how it was on ${new Date(safetyCopy.at).toLocaleString()}. Anything added since is replaced.`,
+                              ok: 'Undo it',
+                            });
+                            if (!ok) return;
+                            if (await undoWithSafetyCopy()) toast('↩️ Back to how it was');
+                            setSafetyCopy(null);
+                          }}
+                        >
+                          ↩️ Undo the last {safetyCopy.reason === 'currency' ? 'currency change' : safetyCopy.reason} (
+                          {fmtAgo(safetyCopy.at)})
+                        </button>
+                      )}
+                      <button className="btn mint block" onClick={exportAll}>
+                        📄 Export all entries (CSV for Excel)
+                      </button>
+                    </div>
+                    <div className={`small mt ${dataKept === false ? 'warn-ink' : 'muted'}`}>
+                      {isNative()
+                        ? '🔒 Your data is kept inside the app, with a daily copy in Documents.'
+                        : dataKept
+                          ? '🔒 This phone keeps the data safely. Still save a backup now and then, for example to iCloud Drive.'
+                          : dataKept === false
+                            ? '⚠️ This browser may clear the data if the app isn’t opened for a while. Add it to your home screen (Share → Add to Home Screen) and save backups often.'
+                            : ''}
+                    </div>
+                  </Section>
+                  <UpdateCard />
+                  {!isNew && livePrices}
+                  {!isNative() && (
+                    <Section title="📱 Install on iPhone">
+                      <div className="small">
+                        In Safari tap <b>Share</b> → <b>Add to Home Screen</b>. It then opens full-screen and works offline.
+                      </div>
+                    </Section>
+                  )}
+                  <Section title="⚠️ Start again">
+                    <button
+                      className="btn danger block"
+                      onClick={async () => {
+                        const ok = await sureTwice(
+                          'Erase everything?',
+                          'All accounts, entries, splits and settings on this device are deleted.',
+                          'Erase',
+                        );
+                        if (!ok) return;
+                        await saveSafetyCopy('erase');
+                        await wipeAll();
+                        await ensureSeeded();
+                        await markDataVersion();
+                        toast('🌱 Fresh start');
+                      }}
+                    >
+                      Erase all data
+                    </button>
+                  </Section>
+                </>
+              ),
+            },
+          ]}
+        />
         <div className="center tiny muted">
           v{APP_VERSION} · {profile.name}’s view · github.com/{settings.githubRepo}
         </div>

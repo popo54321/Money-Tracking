@@ -7,6 +7,7 @@ import { orderGroups } from '../domain/groups';
 import { useApp, useData } from '../state/app';
 import { categoryEmoji, groupColour, groupEmoji } from '../ui/emoji';
 import { ProfileSwitch } from './Home';
+import { Panes } from '../components/Panes';
 import { holdProps } from '../components/hold';
 import { CategoryEditor } from '../components/CategoryEditor';
 import type { Category } from '../domain/types';
@@ -168,33 +169,55 @@ export function Summary() {
           </div>
         )}
 
-        <div className="section-title">
-          💰 Income <span className="grow" /> <span className="small pos">{fmtMoney(s.income.total, currency)}</span>
-        </div>
-        {s.income.cats.length === 0 ? (
-          <div className="card small muted center">No income in this period.</div>
-        ) : (
-          <div className="list">{s.income.cats.map((c) => catRow(c, maxIncome, 'mint', 'income'))}</div>
-        )}
-
-        <div className="section-title">
-          💸 Spending <span className="grow" /> <span className="small neg">{fmtMoney(s.expense.total, currency)}</span>
-        </div>
-        {s.expense.groups.length === 0 && <div className="card small muted center">No spending in this period. 🐣</div>}
-        {expenseGroups.map((g) => (
-          <div key={g.group}>
-            <div className="between" style={{ padding: '8px 6px 6px' }}>
-              <span className="bold small">
-                {groupEmoji(g.group)} {g.group}
-              </span>
-              <span className="bold small">
-                {fmtMoney(g.total, currency)}
-                {delta(g.total, prevGroup.get(g.group), 'expense')}
-              </span>
-            </div>
-            <div className="list">{g.cats.map((c) => catRow(c, maxExpense, groupColour(g.group), 'expense'))}</div>
-          </div>
-        ))}
+        <Panes
+          id="summary"
+          order={['out', 'in']}
+          panes={[
+            {
+              id: 'in',
+              label: 'Income',
+              col: 2,
+              body: (
+                <>
+                  <div className="section-title">
+                    💰 Income <span className="grow" /> <span className="small pos">{fmtMoney(s.income.total, currency)}</span>
+                  </div>
+                  {s.income.cats.length === 0 ? (
+                    <div className="card small muted center">No income in this period.</div>
+                  ) : (
+                    <div className="list">{s.income.cats.map((c) => catRow(c, maxIncome, 'mint', 'income'))}</div>
+                  )}
+                </>
+              ),
+            },
+            {
+              id: 'out',
+              label: 'Spending',
+              body: (
+                <>
+                  <div className="section-title">
+                    💸 Spending <span className="grow" /> <span className="small neg">{fmtMoney(s.expense.total, currency)}</span>
+                  </div>
+                  {s.expense.groups.length === 0 && <div className="card small muted center">No spending in this period. 🐣</div>}
+                  {expenseGroups.map((g) => (
+                    <div key={g.group}>
+                      <div className="between" style={{ padding: '8px 6px 6px' }}>
+                        <span className="bold small">
+                          {groupEmoji(g.group)} {g.group}
+                        </span>
+                        <span className="bold small">
+                          {fmtMoney(g.total, currency)}
+                          {delta(g.total, prevGroup.get(g.group), 'expense')}
+                        </span>
+                      </div>
+                      <div className="list">{g.cats.map((c) => catRow(c, maxExpense, groupColour(g.group), 'expense'))}</div>
+                    </div>
+                  ))}
+                </>
+              ),
+            },
+          ]}
+        />
         <div className="tiny muted mt center">Tip: press and hold a category to edit it.</div>
         {editing && <CategoryEditor category={editing} onClose={() => setEditing(null)} />}
         <button className="btn sky block mt" onClick={() => go({ name: 'monthClose' })}>

@@ -26,3 +26,4 @@ __pycache__/
 # sync service local files
 sync/.wrangler/
 sync/node_modules/
+dist-proto/

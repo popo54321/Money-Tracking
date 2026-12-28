@@ -20,6 +20,7 @@ import { fmtMoney } from '../domain/money';
 import type { Account } from '../domain/types';
 import { db } from '../db/db';
 import { useApp, useData } from '../state/app';
+import { Panes } from '../components/Panes';
 import { accountEmoji } from '../ui/emoji';
 
 /** An investment owned together: the whole account and each person's part (capital, worth, profit). */
@@ -271,134 +272,173 @@ export function AccountDetail({ id }: { id: string }) {
           </div>
         )}
 
-        {isCard && st && (
-          <div className="card">
-            <h2 data-tour="acct-statement">💳 Statement</h2>
-            {!a.statementDay ? (
-              <div className="small muted">Add the statement day and due day in ✏️ Edit to see what to pay and when.</div>
-            ) : (
-              <>
-                {!a.dueDay && (
-                  <div className="banner pink mb">
-                    <span>⚠️</span>
-                    <span className="grow small">Add the due day in ✏️ Edit so money can be set aside for this card.</span>
+        <Panes
+          id={isCard ? 'card' : 'account'}
+          order={isCard ? ['statement', 'entries', 'coming', 'extras'] : ['entries', 'coming', 'splits']}
+          panes={[
+            ...(isCard && st
+              ? [
+                  {
+                    id: 'statement',
+                    label: 'To pay',
+                    col: 2 as const,
+                    body: (
+                      <div className="card">
+                        <h2 data-tour="acct-statement">💳 Statement</h2>
+                        {!a.statementDay ? (
+                          <div className="small muted">
+                            Add the statement day and due day in ✏️ Edit to see what to pay and when.
+                          </div>
+                        ) : (
+                          <>
+                            {!a.dueDay && (
+                              <div className="banner pink mb">
+                                <span>⚠️</span>
+                                <span className="grow small">
+                                  Add the due day in ✏️ Edit so money can be set aside for this card.
+                                </span>
+                              </div>
+                            )}
+                            <table className="t">
+                              <tbody>
+                                <tr>
+                                  <td>Last statement</td>
+                                  <td>{st.lastStatement ? fmtDate(st.lastStatement) : '—'}</td>
+                                </tr>
+                                <tr>
+                                  <td>Statement amount</td>
+                                  <td>{fmtMoney(st.owedAtStatement, a.currency)}</td>
+                                </tr>
+                                <tr>
+                                  <td>Paid since</td>
+                                  <td>{fmtMoney(st.paidSinceStatement, a.currency)}</td>
+                                </tr>
+                                <tr className="total">
+                                  <td>Still to pay</td>
+                                  <td className={st.remaining > 0 ? 'neg' : 'pos'}>{fmtMoney(st.remaining, a.currency)}</td>
+                                </tr>
+                              </tbody>
+                            </table>
+                            {st.dueDate && (
+                              <div className={`banner ${st.overdue ? 'pink' : st.remaining > 0 ? '' : 'mint'} mt`}>
+                                <span>{st.overdue ? '⚠️' : st.remaining > 0 ? '📅' : '✅'}</span>
+                                <span className="grow">
+                                  {st.remaining > 0
+                                    ? `Due ${fmtDate(st.dueDate)} (${relativeDays(today, st.dueDate)})`
+                                    : 'This statement is paid. Well done!'}
+                                </span>
+                              </div>
+                            )}
+                            {later > 0.005 && (
+                              <table className="t mt">
+                                <tbody>
+                                  <tr>
+                                    <td>Instalments still to pay</td>
+                                    <td>{fmtMoney(later, a.currency)}</td>
+                                  </tr>
+                                  <tr className="total">
+                                    <td>Owed incl. instalments</td>
+                                    <td className="neg">{fmtMoney(Math.max(0, -bal) + later, a.currency)}</td>
+                                  </tr>
+                                </tbody>
+                              </table>
+                            )}
+                            <table className="t mt">
+                              <tbody>
+                                <tr>
+                                  <td>Next statement</td>
+                                  <td>{st.nextStatement ? fmtDate(st.nextStatement) : '—'}</td>
+                                </tr>
+                                <tr className="total">
+                                  <td>Spent since the last statement</td>
+                                  <td>{fmtMoney(st.nextSoFar, a.currency)}</td>
+                                </tr>
+                              </tbody>
+                            </table>
+                            <div className="small muted">
+                              {st.nextDue
+                                ? `Goes on the next statement, due ${fmtDate(st.nextDue)}`
+                                : 'Goes on the next statement'}
+                              {a.creditLimit
+                                ? ` · limit ${fmtMoney(a.creditLimit, a.currency, { compact: true })} · available ${fmtMoney((st.available ?? 0) - later, a.currency, { compact: true })}`
+                                : ''}
+                            </div>
+                            {payFrom && <div className="small muted">Paid from {payFrom.name}</div>}
+                          </>
+                        )}
+                        <button
+                          className="btn primary block mt"
+                          onClick={() =>
+                            go({
+                              name: 'entry',
+                              kind: 'transfer',
+                              accountId: a.payFromAccountId,
+                              toAccountId: a.id,
+                              amount: st.remaining > 0 ? st.remaining : st.owedNow || undefined,
+                              note: `${a.name} payment`,
+                            })
+                          }
+                        >
+                          💸 Pay now {st.remaining > 0 ? fmtMoney(st.remaining, a.currency) : ''}
+                        </button>
+                      </div>
+                    ),
+                  },
+                  { id: 'extras', label: 'Instalments & debt', col: 2 as const, body: <CardExtras card={a} /> },
+                ]
+              : [{ id: 'splits', label: 'Splits', col: 2 as const, body: <SplitsCard account={a} /> }]),
+            {
+              id: 'coming',
+              label: 'Coming up',
+              badge: reservedHere.length || null,
+              col: 2,
+              empty: 'Nothing planned from this account in the next two months.',
+              body: (
+                <>
+                  {reservedHere.length > 0 && (
+                    <div className="card">
+                      <h2 data-tour="acct-reserve">🔒 Set aside for bills</h2>
+                      {reservedHere.map((u) => (
+                        <div key={u.key} className="between small" style={{ padding: '4px 0' }}>
+                          <span>
+                            {u.label}
+                            {u.reserveAmount !== undefined && u.reserveAmount > u.amount + 0.005
+                              ? ' + spending since'
+                              : ''} · {fmtDate(u.date, false)}
+                            {u.buildUp
+                              ? ` · ${u.buildUp.months} of ${u.buildUp.of} months (${fmtMoney(u.amount, u.currency)})`
+                              : ''}
+                          </span>
+                          <b>{fmtMoney(u.reserveAmount ?? u.amount, u.currency)}</b>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  <ScheduledList accountId={a.id} days={62} />
+                </>
+              ),
+            },
+            {
+              id: 'entries',
+              label: 'Entries',
+              body: (
+                <>
+                  <div className="section-title">🧾 Entries</div>
+                  {txs.length === 0 ? (
+                    <div className="card small muted center">No entries in this account yet.</div>
+                  ) : (
+                    <TxGroups txs={txs} contextAccountId={a.id} limit={200} />
+                  )}
+                  <div className="center tiny muted">
+                    Starting balance {fmtMoney(isCard ? -a.openingBalance : a.openingBalance, a.currency)} on{' '}
+                    {fmtDate(a.openingDate)}
                   </div>
-                )}
-                <table className="t">
-                  <tbody>
-                    <tr>
-                      <td>Last statement</td>
-                      <td>{st.lastStatement ? fmtDate(st.lastStatement) : '—'}</td>
-                    </tr>
-                    <tr>
-                      <td>Statement amount</td>
-                      <td>{fmtMoney(st.owedAtStatement, a.currency)}</td>
-                    </tr>
-                    <tr>
-                      <td>Paid since</td>
-                      <td>{fmtMoney(st.paidSinceStatement, a.currency)}</td>
-                    </tr>
-                    <tr className="total">
-                      <td>Still to pay</td>
-                      <td className={st.remaining > 0 ? 'neg' : 'pos'}>{fmtMoney(st.remaining, a.currency)}</td>
-                    </tr>
-                  </tbody>
-                </table>
-                {st.dueDate && (
-                  <div className={`banner ${st.overdue ? 'pink' : st.remaining > 0 ? '' : 'mint'} mt`}>
-                    <span>{st.overdue ? '⚠️' : st.remaining > 0 ? '📅' : '✅'}</span>
-                    <span className="grow">
-                      {st.remaining > 0
-                        ? `Due ${fmtDate(st.dueDate)} (${relativeDays(today, st.dueDate)})`
-                        : 'This statement is paid. Well done!'}
-                    </span>
-                  </div>
-                )}
-                {later > 0.005 && (
-                  <table className="t mt">
-                    <tbody>
-                      <tr>
-                        <td>Instalments still to pay</td>
-                        <td>{fmtMoney(later, a.currency)}</td>
-                      </tr>
-                      <tr className="total">
-                        <td>Owed incl. instalments</td>
-                        <td className="neg">{fmtMoney(Math.max(0, -bal) + later, a.currency)}</td>
-                      </tr>
-                    </tbody>
-                  </table>
-                )}
-                <table className="t mt">
-                  <tbody>
-                    <tr>
-                      <td>Next statement</td>
-                      <td>{st.nextStatement ? fmtDate(st.nextStatement) : '—'}</td>
-                    </tr>
-                    <tr className="total">
-                      <td>Spent since the last statement</td>
-                      <td>{fmtMoney(st.nextSoFar, a.currency)}</td>
-                    </tr>
-                  </tbody>
-                </table>
-                <div className="small muted">
-                  {st.nextDue ? `Goes on the next statement, due ${fmtDate(st.nextDue)}` : 'Goes on the next statement'}
-                  {a.creditLimit
-                    ? ` · limit ${fmtMoney(a.creditLimit, a.currency, { compact: true })} · available ${fmtMoney((st.available ?? 0) - later, a.currency, { compact: true })}`
-                    : ''}
-                </div>
-                {payFrom && <div className="small muted">Paid from {payFrom.name}</div>}
-              </>
-            )}
-            <button
-              className="btn primary block mt"
-              onClick={() =>
-                go({
-                  name: 'entry',
-                  kind: 'transfer',
-                  accountId: a.payFromAccountId,
-                  toAccountId: a.id,
-                  amount: st.remaining > 0 ? st.remaining : st.owedNow || undefined,
-                  note: `${a.name} payment`,
-                })
-              }
-            >
-              💸 Pay now {st.remaining > 0 ? fmtMoney(st.remaining, a.currency) : ''}
-            </button>
-          </div>
-        )}
-
-        {isCard && <CardExtras card={a} />}
-
-        {!isCard && <SplitsCard account={a} />}
-
-        {reservedHere.length > 0 && (
-          <div className="card">
-            <h2 data-tour="acct-reserve">🔒 Set aside for bills</h2>
-            {reservedHere.map((u) => (
-              <div key={u.key} className="between small" style={{ padding: '4px 0' }}>
-                <span>
-                  {u.label}
-                  {u.reserveAmount !== undefined && u.reserveAmount > u.amount + 0.005 ? ' + spending since' : ''} ·{' '}
-                  {fmtDate(u.date, false)}
-                  {u.buildUp ? ` · ${u.buildUp.months} of ${u.buildUp.of} months (${fmtMoney(u.amount, u.currency)})` : ''}
-                </span>
-                <b>{fmtMoney(u.reserveAmount ?? u.amount, u.currency)}</b>
-              </div>
-            ))}
-          </div>
-        )}
-
-        <ScheduledList accountId={a.id} days={62} />
-
-        <div className="section-title">🧾 Entries</div>
-        {txs.length === 0 ? (
-          <div className="card small muted center">No entries in this account yet.</div>
-        ) : (
-          <TxGroups txs={txs} contextAccountId={a.id} limit={200} />
-        )}
-        <div className="center tiny muted">
-          Starting balance {fmtMoney(isCard ? -a.openingBalance : a.openingBalance, a.currency)} on {fmtDate(a.openingDate)}
-        </div>
+                </>
+              ),
+            },
+          ]}
+        />
       </div>
       {a.type === 'units' && <UnitPriceSheet account={a} open={priceOpen} onClose={() => setPriceOpen(false)} />}
     </>

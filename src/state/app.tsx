@@ -14,6 +14,7 @@ import { accountClaims, splitAmount, type AccountClaims } from '../domain/splits
 import { FALLBACK_PRICES, recordChanges, updateSettings } from '../db/repo';
 import { DEFAULT_SETTINGS } from '../db/seed';
 import { getSkin, setPlainIcons, type SkinDef } from '../ui/skins';
+import { useLayoutState } from '../ui/layout';
 import { setQuietCheck } from '../services/autoUpdate';
 import { setHapticsEnabled } from '../services/haptics';
 
@@ -384,7 +385,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   // theme
   const skin = getSkin(settings.skin);
-  setPlainIcons(skin.plain);
+  // the new arrangement shows pictures instead of initials (DI, CO…) in every theme
+  const { layout } = useLayoutState();
+  setPlainIcons(skin.plain && layout === 'old');
   useEffect(() => {
     const root = document.documentElement;
     if (settings.theme === 'system') root.removeAttribute('data-theme');

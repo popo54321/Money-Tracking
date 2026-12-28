@@ -8,6 +8,7 @@ import { deleteCategoryGroup, renameCategoryGroup, reorderRows, saveGroupOrder, 
 import { moveItem, orderGroups } from '../domain/groups';
 import { fmtMoney } from '../domain/money';
 import { useApp, useData } from '../state/app';
+import { useLayoutState } from '../ui/layout';
 import { categoryEmoji, groupColour } from '../ui/emoji';
 import { ProfileSwitch } from './Home';
 import { CategoryEditor, LimitPeriodSeg } from '../components/CategoryEditor';
@@ -27,6 +28,8 @@ type GroupSheet = { kind: 'rename' | 'limit' | 'delete'; group: string } | null;
 export function Categories() {
   const { profile, currency, toast, removeWithUndo } = useApp();
   const data = useData();
+  const { layout, wide } = useLayoutState();
+  const isNew = layout === 'new';
   const [kind, setKind] = useState<CategoryKind>('expense');
   const [edit, setEdit] = useState<Category | null>(null);
   const [newGroup, setNewGroup] = useState('');
@@ -47,7 +50,7 @@ export function Categories() {
   );
   const foldId = (g: string) => `${kind}:${g}`;
   const toggleFold = (g: string) => {
-    const next = { ...folded, [foldId(g)]: !folded[foldId(g)] };
+    const next = { ...folded, [foldId(g)]: !(folded[foldId(g)] ?? (isNew && !wide && groups.indexOf(g) > 0)) };
     setFolded(next);
     try {
       localStorage.setItem(FOLD_KEY, JSON.stringify(next));
@@ -108,7 +111,8 @@ export function Categories() {
         </div>
         {groups.map((g, gi) => {
           const items = list.filter((c) => c.group === g);
-          const isFolded = !!folded[foldId(g)];
+          // new arrangement: on a phone only the first group starts open
+          const isFolded = folded[foldId(g)] ?? (isNew && !wide && gi > 0);
           const gLimit = kind === 'expense' ? profile.groupLimits?.[g] : undefined;
           return (
             <div key={g}>

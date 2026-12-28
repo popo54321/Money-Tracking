@@ -18,7 +18,7 @@ Money Tracking is a personal money app for a phone. You log spending, income and
 As of 26 December 2026:
 
 - **Version:** 1.35.2, released 26 December. 100 versions are tagged, from v0.2.0 to v1.35.2.
-- **Unmerged work:** none. All earlier pull requests were merged. Six old branches remain on GitHub, but their work is already in `main`.
+- **Unmerged work:** the friendlier arrangement, unfinished (28 December, see below). All earlier pull requests were merged. Six old branches remain on GitHub, but their work is already in `main`.
 - **Issues and review comments:** none on GitHub.
 - **Known problems and gaps:**
   - The README is behind the app. It still describes "Wealth preserve" and "Hold in full", which became "Investments & wealth" (PR #70) and a three-way choice (PR #41).
@@ -29,6 +29,15 @@ As of 26 December 2026:
 ## Latest changes
 
 Newest first. Every pull request or push adds an entry here, with what was asked, added, changed, removed and kept, the decisions and their reasons, and what was and wasn't checked.
+
+### 2026-12-28: Friendlier, shorter pages: try-out started, not finished, not released
+
+- **Asked for:** a prototype of a friendlier, easier Money Tracking to try, following the design principles for complex apps. Then: pass the work to Claude Duet and pause here.
+- **Added:** a second arrangement of the long pages (tabs on a phone, columns on a computer), and a try-out build in `proto/` with made-up data. `proto/HANDOVER.md` lists what is written and what is left.
+- **Changed:** nothing meant to show in the released app, which stays on today's arrangement.
+- **Removed:** nothing.
+- **Decisions:** the try-out is the real app with a switch between Today and New (design principle B18). It waits for the owner's yes before release, because it is a big change.
+- **Checked:** type check, the tests and the try-out build. **Not checked:** the new arrangement in a browser, and that today's arrangement still looks the same.
 
 ### 2026-12-26: Commas while typing in the calculator (1.35.2)
 

@@ -13,6 +13,7 @@ import { useApp, useData } from '../state/app';
 import { categoryEmoji, groupColour } from '../ui/emoji';
 import { moneyBackOn } from '../domain/balances';
 import { MoneyBackSheet } from './MoneyBack';
+import { useLayoutState } from '../ui/layout';
 
 export function TxRow({ tx, contextAccountId, ghost }: { tx: Tx; contextAccountId?: string; ghost?: boolean }) {
   const { go, confirm, removeWithUndo, today } = useApp();
@@ -213,7 +214,20 @@ function dayLabel(d: string): string {
 }
 
 /** Entries grouped under date headings, newest first. */
-export function TxGroups({ txs, contextAccountId, limit }: { txs: Tx[]; contextAccountId?: string; limit?: number }) {
+export function TxGroups({
+  txs,
+  contextAccountId,
+  limit,
+  startDays = 7,
+}: {
+  txs: Tx[];
+  contextAccountId?: string;
+  limit?: number;
+  /** new arrangement: how many days with entries show before "Show more" */
+  startDays?: number;
+}) {
+  const isNew = useLayoutState().layout === 'new';
+  const [daysShown, setDaysShown] = useState(startDays);
   const sorted = [...txs].sort((a, b) => (a.date < b.date ? 1 : a.date > b.date ? -1 : b.createdAt - a.createdAt));
   const shown = limit ? sorted.slice(0, limit) : sorted;
   const days: { d: string; items: Tx[] }[] = [];
@@ -222,9 +236,11 @@ export function TxGroups({ txs, contextAccountId, limit }: { txs: Tx[]; contextA
     if (last && last.d === t.date) last.items.push(t);
     else days.push({ d: t.date, items: [t] });
   }
+  const visible = isNew ? days.slice(0, daysShown) : days;
+  const hiddenCount = days.slice(visible.length).reduce((s, g) => s + g.items.length, 0);
   return (
     <>
-      {days.map((g) => (
+      {visible.map((g) => (
         <div key={g.d}>
           <div className="date-head">{dayLabel(g.d)}</div>
           <div className="list">
@@ -234,6 +250,11 @@ export function TxGroups({ txs, contextAccountId, limit }: { txs: Tx[]; contextA
           </div>
         </div>
       ))}
+      {hiddenCount > 0 && (
+        <button className="btn ghost block show-more" onClick={() => setDaysShown(daysShown + 21)}>
+          Show older entries ({hiddenCount})
+        </button>
+      )}
     </>
   );
 }
@@ -259,7 +280,9 @@ export function ScheduledList({
   /** when set, the heading folds the list into one line, remembered under this name */
   foldKey?: string;
 }) {
-  const [open, toggle] = useFold(foldKey ?? 'scheduled', true);
+  const [unfolded, toggle] = useFold(foldKey ?? 'scheduled', true);
+  const isNew = useLayoutState().layout === 'new';
+  const open = isNew || unfolded;
   const { go, today, rates, currency, toast } = useApp();
   const data = useData();
   const [quick, setQuick] = useState<UpcomingItem | null>(null);
@@ -328,7 +351,7 @@ export function ScheduledList({
   return (
     <>
       <div className="section-title">
-        {foldKey ? (
+        {foldKey && !isNew ? (
           <button className="fold-head" aria-expanded={open} onClick={toggle}>
             <span className="fold-arrow">{open ? '▾' : '▸'}</span> 📅 Scheduled
           </button>

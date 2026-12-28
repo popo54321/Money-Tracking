@@ -15,7 +15,7 @@ import { PaydayCard } from './Payday';
 import { startTour } from '../components/Tour';
 import { ScheduledList, TxGroups } from '../components/TxRow';
 import { freeLiquid, netWorth } from '../domain/balances';
-import { addMonthKey, fmtAgo, fmtDate, fmtMonth, monthEnd, monthKey, monthName, monthStart } from '../domain/dates';
+import { addMonthKey, diffDays, fmtAgo, fmtDate, fmtMonth, monthEnd, monthKey, monthName, monthStart } from '../domain/dates';
 import { fmtMoney } from '../domain/money';
 import { rateBetween } from '../domain/fx';
 import { summarise } from '../domain/summary';
@@ -26,6 +26,8 @@ import { onNativeUpdateState, tryApplyNative, type NativeUpdateState } from '../
 import { useDataKept } from '../services/storage';
 import { isNative } from '../services/platform';
 import { useApp, useData } from '../state/app';
+import { openPane, Panes } from '../components/Panes';
+import { useLayoutState } from '../ui/layout';
 
 /** Family view: the phones in the family whose money this phone may see (asked once every few minutes). */
 let familyCache: { at: number; token: string; phones: FamilyDevice[] } | null = null;
@@ -303,17 +305,16 @@ const PERIOD_LABEL: Record<LimitPeriod, (today: string) => string> = {
   year: (today) => `this year (${today.slice(0, 4)})`,
 };
 
-/** The limits you have set (none set = nothing shown), monthly, quarterly and yearly: what is left and the pace. */
-function LimitsCard() {
-  const { currency, rates, today, profile, go } = useApp();
+/** The limits you have set, monthly, quarterly and yearly: what is left and the pace. */
+function useLimitLines(): LimitLine[] {
+  const { currency, rates, today, profile } = useApp();
   const data = useData();
-  const [open, toggle] = useFold('home.limits', true);
   const groupPeriods = profile.groupLimitPeriods ?? {};
   const used = new Set<LimitPeriod>([
     ...data.categories.filter((c) => c.kind === 'expense' && c.limit).map((c) => c.limitPeriod ?? 'month'),
     ...Object.keys(profile.groupLimits ?? {}).map((g) => groupPeriods[g] ?? 'month'),
   ]);
-  const lines: LimitLine[] = (['month', 'quarter', 'year'] as LimitPeriod[])
+  return (['month', 'quarter', 'year'] as LimitPeriod[])
     .filter((p) => used.has(p))
     .flatMap((p) => {
       const r = periodRange(p, today);
@@ -321,15 +322,35 @@ function LimitsCard() {
       const planned = plannedSpending(data.recurring, data.scheduled, data.accounts, r.from, r.to, currency, rates);
       return limitLines(s, data.categories, profile.groupLimits, today, r.to, planned, p, groupPeriods);
     });
-  if (lines.length === 0) return null;
+}
+
+/** None set = nothing shown. */
+function LimitsCard({ lines }: { lines: LimitLine[] }) {
+  const { currency, today, go } = useApp();
+  const [unfolded, toggle] = useFold('home.limits', true);
+  // a tab of its own in the new arrangement: no second heading, nothing to fold
+  const isNew = useLayoutState().layout === 'new';
+  const open = isNew || unfolded;
+  if (lines.length === 0)
+    return isNew ? (
+      <div className="card center">
+        <div className="bold">No limits yet</div>
+        <div className="small muted mb">Set how much a category may use each month, and see here what is left.</div>
+        <button className="btn mint" onClick={() => go({ name: 'categories' })}>
+          🎯 Choose a category
+        </button>
+      </div>
+    ) : null;
   const over = lines.filter((l) => l.level === 'over').length;
   return (
     <>
-      <div className="section-title">
-        <button className="fold-head" aria-expanded={open} onClick={toggle}>
-          <span className="fold-arrow">{open ? '▾' : '▸'}</span> 🎯 Limits
-        </button>
-      </div>
+      {!isNew && (
+        <div className="section-title">
+          <button className="fold-head" aria-expanded={open} onClick={toggle}>
+            <span className="fold-arrow">{open ? '▾' : '▸'}</span> 🎯 Limits
+          </button>
+        </div>
+      )}
       {!open ? (
         <button className="card fold-line" onClick={toggle}>
           {lines.length} {lines.length === 1 ? 'limit' : 'limits'}
@@ -427,7 +448,7 @@ function MonthEntries() {
       ) : list.length === 0 ? (
         <div className="card center small muted">No entries in {fmtMonth(month)}.</div>
       ) : (
-        <TxGroups txs={list} />
+        <TxGroups key={month} txs={list} startDays={5} />
       )}
     </>
   );
@@ -454,6 +475,12 @@ export function Home() {
   }, [isNew]);
   useEffect(() => onNativeUpdateState(setNativeUpdate), []);
 
+  const isNewLayout = useLayoutState().layout === 'new';
+  const limits = useLimitLines();
+  const over = limits.filter((l) => l.level === 'over').length;
+  // what is due in the next 7 days
+  const soon =
+    data.upcoming.filter((u) => u.daysAway <= 6).length + data.scheduled.filter((t) => diffDays(today, t.date) <= 6).length;
   const nw = netWorth(data.accounts, data.balances, rates, currency, data.wallets, data.instalmentsLeft);
   const m = monthKey(today);
   const sum = summarise(data.txs, data.categories, monthStart(m), monthEnd(m), currency, rates);
@@ -514,11 +541,35 @@ export function Home() {
           </button>
         </div>
 
-        <PaydayCard />
-        <LimitsCard />
-        <ScheduledList foldKey="home.scheduled" />
-        <PriceChips />
-        <MonthEntries />
+        <Panes
+          id="home"
+          order={['entries', 'limits', 'coming', 'prices']}
+          panes={[
+            { id: 'payday', label: 'Payday', col: 2, body: isNewLayout ? null : <PaydayCard /> },
+            {
+              id: 'limits',
+              label: 'Limits',
+              badge: over ? `${over} over` : null,
+              warn: true,
+              col: 2,
+              body: <LimitsCard lines={limits} />,
+            },
+            {
+              id: 'coming',
+              label: 'Coming up',
+              badge: soon || null,
+              col: 2,
+              body: (
+                <>
+                  {isNewLayout && <PaydayCard />}
+                  <ScheduledList foldKey="home.scheduled" />
+                </>
+              ),
+            },
+            { id: 'prices', label: 'Prices', col: 2, body: <PriceChips /> },
+            { id: 'entries', label: 'Entries', body: <MonthEntries /> },
+          ]}
+        />
       </div>
     </>
   );
@@ -639,7 +690,10 @@ function HomeBanner({
       cls: '',
       icon: '💾',
       text: `${Number.isFinite(backupDays) ? `Last backup ${Math.floor(backupDays)} days ago.` : 'No backup yet.'} Save one to Drive or Files.`,
-      onClick: () => go({ name: 'settings' }),
+      onClick: () => {
+        openPane('settings', 'data');
+        go({ name: 'settings' });
+      },
     };
   if (!b) return null;
   return (

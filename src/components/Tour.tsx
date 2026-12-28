@@ -6,6 +6,7 @@ import { useApp, type Route } from '../state/app';
 import { onViewChange } from '../db/db';
 import { closeDemo, isDemo, openDemo } from '../services/demo';
 import { isNative, openExternal } from '../services/platform';
+import { revealPane } from './Panes';
 import { canInstallNow, installNow } from '../services/press';
 
 type Tab = 'home' | 'accounts' | 'summary' | 'more';
@@ -690,6 +691,8 @@ export function Tour() {
           tabbed = true;
         }
       }
+      // the target may be on another tab of the page
+      if (!step.calc) revealPane(step.target);
       const hit = locate(step);
       if (hit) {
         hit.el.scrollIntoView({ block: 'center', behavior: 'instant' as ScrollBehavior });
