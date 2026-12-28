@@ -38,6 +38,9 @@ function Bar() {
     localStorage.setItem('mt-proto.who', w);
     setWho(w);
     for (const k of Object.keys(localStorage)) if (/^(fold|mt:last|nl)[.:]/.test(k)) localStorage.removeItem(k);
+    // the app closes first, so it never sees the money half changed
+    root?.unmount();
+    root = null;
     await seed(w);
     show();
   };
@@ -70,11 +73,25 @@ function Bar() {
   );
 }
 
+/** The page's viewer writes its own light or dark on the page. The app's own setting (Settings, Look) wins here. */
+function keepTheme() {
+  const root = document.documentElement;
+  const put = async () => {
+    const theme = ((await mainDb.kv.get('settings'))?.value as { theme?: string } | undefined)?.theme ?? 'system';
+    const want = theme === 'system' ? null : theme;
+    if (root.getAttribute('data-theme') === want) return;
+    if (want) root.setAttribute('data-theme', want);
+    else root.removeAttribute('data-theme');
+  };
+  new MutationObserver(() => void put()).observe(root, { attributes: true, attributeFilter: ['data-theme'] });
+}
+
 export async function boot() {
   showPresses();
   if ((await mainDb.profiles.count()) === 0) await seed('busy');
   setSoft(get('mt-proto.soft') === '1');
   setLayout((get('mt-proto.layout') as LayoutId) ?? 'new');
   createRoot(document.getElementById('protobar')!).render(<Bar />);
+  keepTheme();
   show();
 }

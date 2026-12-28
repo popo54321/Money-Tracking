@@ -15,10 +15,10 @@ Money Tracking is a personal money app for a phone. You log spending, income and
 
 ## Where it stands now
 
-As of 26 December 2026:
+As of 28 December 2026:
 
 - **Version:** 1.35.2, released 26 December. 100 versions are tagged, from v0.2.0 to v1.35.2.
-- **Unmerged work:** the friendlier arrangement, unfinished (28 December, see below). All earlier pull requests were merged. Six old branches remain on GitHub, but their work is already in `main`.
+- **Unmerged work:** the friendlier arrangement, ready to try (28 December, pull request 105, see below). All earlier pull requests were merged. Six old branches remain on GitHub, but their work is already in `main`.
 - **Issues and review comments:** none on GitHub.
 - **Known problems and gaps:**
   - The README is behind the app. It still describes "Wealth preserve" and "Hold in full", which became "Investments & wealth" (PR #70) and a three-way choice (PR #41).
@@ -30,14 +30,19 @@ As of 26 December 2026:
 
 Newest first. Every pull request or push adds an entry here, with what was asked, added, changed, removed and kept, the decisions and their reasons, and what was and wasn't checked.
 
-### 2026-12-28: Friendlier, shorter pages: try-out started, not finished, not released
+### 2026-12-28: Friendlier, shorter pages: ready to try, not released
 
-- **Asked for:** a prototype of a friendlier, easier Money Tracking to try, following the design principles for complex apps. Then: pass the work to Claude Duet and pause here.
-- **Added:** a second arrangement of the long pages (tabs on a phone, columns on a computer), and a try-out build in `proto/` with made-up data. `proto/HANDOVER.md` lists what is written and what is left.
-- **Changed:** nothing meant to show in the released app, which stays on today's arrangement.
-- **Removed:** nothing.
-- **Decisions:** the try-out is the real app with a switch between Today and New (design principle B18). It waits for the owner's yes before release, because it is a big change.
-- **Checked:** type check, the tests and the try-out build. **Not checked:** the new arrangement in a browser, and that today's arrangement still looks the same.
+- **Asked for:** a prototype of a friendlier, easier Money Tracking to try, following the design principles for complex apps. The work started in one chat and was passed to Claude Duet the same evening.
+- **Added:** a second arrangement of the whole app, and a try-out of it with made-up money and a switch between Today and New. On a phone, long pages are split into tabs, lists start short, and the 8 categories used most come first. On a computer there is a sidebar with every tool, and two columns. An optional softer look has warm colours and pictures instead of initials. `proto/HANDOVER.md` has the details.
+- **Changed:** nothing in the released app, which stays on today's arrangement.
+- **Removed:** nothing. Every control and line of text of today's app is in the new arrangement.
+- **Kept:** all features, wording and themes. The present look is what the try-out opens with.
+- **Decisions:**
+  - Arrange, don't cut: the owner turned down a thinned-out redesign of Tally the same day and approved one that kept everything.
+  - The softer look is a separate switch, so he can judge the arrangement and the colours one at a time. His request was "more friendly" to look at, and settled apps aren't repainted without asking.
+  - It waits for the owner's yes before release, because it is a big change.
+- **Checked:** the type check, formatting and 188 tests; every control, line of text and button in both arrangements, with data and as a new person, at phone and computer width; the guided tour; and page lengths (Home about 10 screens to 1.6). **Not checked:** a real browser, a real phone, a screen reader, and the calculator inside the try-out.
+- **Next:** the owner tries it and says what to change, or yes.
 
 ### 2026-12-26: Commas while typing in the calculator (1.35.2)
 

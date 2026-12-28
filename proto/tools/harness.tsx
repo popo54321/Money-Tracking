@@ -29,6 +29,7 @@ console.error = (...a: unknown[]) => {
 
 export type Look = { layout: 'old' | 'new'; wide?: boolean; soft?: boolean; who?: 'busy' | 'new' };
 let root: Root | null = null;
+let lastPage = '';
 
 export const sleep = (ms: number) => new Promise((ok) => setTimeout(ok, ms));
 let changed = 0;
@@ -56,6 +57,8 @@ export async function open(look: Look): Promise<void> {
   const App = (await import('../../src/App')).default;
   root?.unmount();
   root = null;
+  // these pages save a moment after a change: let that finish, so nothing of it lands in the fresh data
+  await sleep(['bill', 'trip', 'debt', 'bills', 'trips', 'debts'].includes(lastPage) ? 380 : 20);
   document.body.innerHTML = '<div id="root"></div>';
   localStorage.clear();
   Object.defineProperty(window, 'innerWidth', { value: look.wide ? 1360 : 393, configurable: true });
@@ -127,6 +130,7 @@ export const PAGES: Record<string, { go: () => Promise<void>; busy?: boolean }> 
 };
 export async function visit(page: string, look: Look): Promise<void> {
   await open(look);
+  lastPage = page;
   await PAGES[page].go();
   await settle();
 }

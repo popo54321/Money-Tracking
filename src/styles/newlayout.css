@@ -191,6 +191,9 @@
 .nl .entry-pair .amount-field > .hstack > span:last-child {
   white-space: normal !important;
 }
+.nl .entry-pair .amount-field .cur {
+  white-space: nowrap;
+}
 .nl .entry-pair input[type='date'] {
   min-width: 0;
   padding-inline: 8px;

@@ -1,18 +1,37 @@
-# Handover: friendlier Money Tracking, try-out version
+# Friendlier Money Tracking: the try-out
 
-Stopped part-way on 28 December 2026, when the owner asked for Claude Duet to take over.
+A proposal, 28 December 2026. **The owner has not agreed to it yet, and merging to `main` releases to the phones.** So this branch waits until he has tried it and said yes.
 
 ## What the owner asked for
 
 "Is it to make money tracking look more friendly and easier to use? I want you to build a prototype for me to try and test. Also read the design principle espescially for complex app in Central memories."
 
-So: a working prototype to try on a phone and a computer, following `DESIGN-PRINCIPLES.md` in `popo54321/central-working-memory-for-ai` (above all B14 to B21, the part on complex apps; also B1 to B3, B8, B12, B13, C4a, C10). It is a proposal. The owner has not yet approved the design, and merging to `main` releases it to the phones.
+The guide was `DESIGN-PRINCIPLES.md` in `popo54321/central-working-memory-for-ai`, B14 to B21 above all, and his answer to the first Tally redesign the same day: use the same design, keep everything, make the pages shorter and less complex.
+
+## What is in it
+
+The try-out is the real app with made-up money. A bar at the top switches between:
+
+- **Today / New:** the released arrangement and the new one.
+- **Full / Empty:** an example person, or somebody who has just started. Full also puts changed figures back.
+- **Softer look:** off at first. Warm cream ground, rounder shapes, and pictures instead of initials such as DI and CO. Financial theme only. It is separate, so the arrangement can be judged in the present look.
+- **Phone layout** (computers only).
+
+The new arrangement:
+
+- **Tabs on a phone** on Home, Account, Card, Entries, Summary, Month close, Budget, Investments, Bill split, Trip and Settings. The app remembers the tab, and links and the tour open the right one.
+- **A computer layout** from 900 px: a sidebar with every tool, two columns, and pop-ups in the middle.
+- **Lists start short,** with a button for the rest. Home shows 3 days, other lists 7, Update history 6 versions.
+- **Categories:** wherever one is picked on a phone, the 8 used most come first and "All categories" shows the rest. On Add entry they sit right under the keypad.
+- **More** fits about one screen, with the same tools and words.
+- **Small things put right:** the top card's figures no longer touch the "Liquid" line, scheduled rows are as dark as the others, and small buttons have a larger area to press.
 
 ## How it works
 
-- `src/ui/layout.ts` holds the arrangement, `old` or `new`. The released app stays on `old`; only the try-out offers `new`. A computer is 900 px or wider (`html.wide`).
-- `src/components/Panes.tsx`: in `old` it stacks the parts as before; in `new` it is tabs on a phone (remembered in `nl.tab.<page>`) and two columns on a computer. `openPane()` is for links, `revealPane()` for the tour.
-- `proto/` is the real app with made-up data and a bar at the top: Today/New, Full/Empty, and Phone layout on a computer.
+- `src/ui/layout.ts`: `old` or `new`, computer or phone, softer look or not. The released app stays on `old`; only the try-out offers `new`.
+- `src/components/Panes.tsx`: a page's parts, stacked (`old`), as tabs or as columns (`new`). `NewBox` is a box that only the new arrangement has.
+- `src/styles/newlayout.css`: every rule starts with `.nl`, `.wide` or `.soft`, so today's arrangement is untouched. `src/main.tsx` doesn't load this file yet.
+- `proto/`: the try-out itself. It keeps its own data and can't reach the family sharing service.
 
 ```bash
 npm ci
@@ -20,37 +39,52 @@ npx vite build -c vite.proto.config.ts   # makes dist-proto/
 python3 -m http.server 4199 -d dist-proto
 ```
 
-## Written, type-checked, not yet looked at in a browser
+## Checks, and how to run them again
 
-- Tabs on Home, Account, Card, Entries, Summary, Month close, Budget, Settings, Bill split and Trip.
-- Lists start short with "Show older entries". Update history starts with 6 versions. On a phone, category groups after the first start folded.
-- Pictures instead of initials (DI, CO) in the Finance theme, new arrangement only.
-- The tour opens the tab that holds the thing it points at.
+They run the real app without a browser, in jsdom, which isn't one of the app's packages: `npm install --no-save jsdom`.
 
-## Still to do
+```bash
+# every page's controls and text into a file: LOOK=old|new, WIDE=1, WHO=new, SOFT=1
+OUT=/tmp/new.json LOOK=new npx vitest run -c vitest.proto.config.ts proto/tools/survey.test.tsx
+# press every button in both arrangements and compare (a few minutes: split it with SHARD=1/4)
+SHARD=1/4 OUT=/tmp/press.json npx vitest run -c vitest.proto.config.ts proto/tools/press.test.tsx
+# the guided tour points at the same things
+npx vitest run -c vitest.proto.config.ts proto/tools/tour.test.tsx
+```
 
-1. **Styles:** `src/styles/newlayout.css` is an empty placeholder. Nothing styles `.ptabs`, `.pbadge`, `.panes`, `.cols`, `.col1`, `.col2`, `.wpane`, `.wpane-title`, `.show-more` or `.pane-body[data-empty]` yet.
-2. **Look:** warm cream ground, softer blue top card, rounded font, larger corners, pastel bubbles behind the pictures, scheduled rows that can be read (now 55% faint). Dark mode and all other themes stay.
-3. **Icons:** `src/ui/newIcons.tsx` is written but not used. Put it in the tab bar and on the More page.
-4. **More:** compact tiles, about one screen.
-5. **Add entry:** a row of the 8 most used categories after the keypad, account and date on one row, the full list last, Save always in reach.
-6. **Computer:** a left sidebar in place of the tab bar (keep the `data-tour` marks), content up to about 1180 px, sheets as centred dialogs.
-7. **Accounts:** smaller Add and Arrange buttons, a grid on a computer. Month close button on Summary always in view.
-8. **Fault in the made-up data (`proto/seed.ts`):** December pay is counted three times (the tour's "Pay", the 25th, and the automatic payday). Keep one.
-9. **Fault in today's app:** on Home the figures and buttons in the top card touch the "Liquid" line.
+With a browser at hand, `proto/tools/survey.cjs` measures and photographs every page (Playwright).
 
-## Then check
+### Results, 28 December 2026
 
-- Every control and line of text, old against new, with data and empty, on a phone (393 × 851) and a computer. Today's arrangement must be unchanged.
-- Every button in every tab, the tour, contrast 4.5:1, 44 px tap targets, no sideways scrolling, `npm run check`.
-- Page lengths again: `cd proto/tools && FLOW=./flow_old.mjs node survey.cjs old shots/old`. The second word is the arrangement (`old` or `new`), the third the folder. The steps in `flow_old.mjs` need extra taps to open tabs in the new arrangement.
+- **Today's arrangement** builds the same page as release 1.35.2 on all 35 pages, with data and as a new person, and its style files haven't changed.
+- **Nothing is missing.** Today's pages have 1,465 controls and 4,908 lines of text with data, and 540 and 1,597 for a new person. All are in the new arrangement, on a phone and on a computer. The three folding headings (Limits, Scheduled, Charts) became tabs, and "Show more" became "Show older entries".
+- **Every button does the same.** 633 with data and 332 as a new person, each pressed in both arrangements from a fresh start, phone and computer. Rows of the same kind count as two.
+- **The tour** finds the same steps in both, except the calculator's, which weren't checked.
+- **Lengths on a phone,** in screens:
 
-## Today's lengths, to beat (phone, made-up data, in screens)
+| Page | Today | New |
+| --- | --- | --- |
+| Update history | 29.2 | 2.7 |
+| All entries | 17.5 | 2.7 |
+| Card | 12.4 | 1.1 |
+| Account | 11.9 | 2.1 |
+| Home | 10.3 | 1.6 |
+| Month close | 5.1 | 1.1 |
+| Bill split | 4.0 | 1.8 |
+| Settings | 3.3 | 1.0 |
+| Categories | 3.0 | 1.2 |
+| Budget | 2.7 | 1.3 |
+| Summary | 2.5 | 2.3 |
+| Trip | 2.5 | 1.0 |
+| Add entry | 2.2 | 1.5 |
+| More | 1.6 | 1.1 |
 
-Home 9.9 · Account 11.7 · Card 11.8 · Entries 16.8 · Month close 4.9 · Update history 28.5 · Bill 3.9 · Settings 3.3 · Categories 2.9 · Budget 2.7 · Summary 2.4 · Trip 2.4 · Add entry 2.2 · More 1.6. These include the 44 px try-out bar.
+The lengths come from a document renderer, not a browser. For today's arrangement they agree with the ones measured in a browser earlier the same day (Home 9.9, Account 11.7, Add entry 2.2).
 
-Not measured: today's app on a computer, and with an empty app.
+**Not checked:** a real browser, a real phone, a screen reader, and sideways scrolling. The session that built this had no browser. The built page was opened in jsdom, and its bar and storage fallback worked there. The calculator inside the published page wasn't checked either. The Excel export was built with the older `xlsx` 0.18.5 from npm, for the try-out only, because the project's own copy couldn't be downloaded there.
 
-## Showing it to the owner
+## If the owner says yes
 
-The plan was a private page built from `dist-proto/`, about 3.2 MB in 80 files, so the owner can switch between Today and New. It has not been published.
+1. Import `newlayout.css` in `src/main.tsx` and start `layout.ts` on `new`. Decide with him whether the softer look comes too, and whether today's arrangement stays as a choice.
+2. The softer look's colours apply when the app is set to Light. Auto needs the same colours for a phone in light mode.
+3. Add the version, the "What's new" entry and a tour step for the tabs, then release as `CLAUDE.md` says.
