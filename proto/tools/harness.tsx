@@ -72,6 +72,9 @@ export async function open(look: Look): Promise<void> {
   root = createRoot(document.getElementById('root')!);
   root.render(<App />);
   await settle(pace.still * 2);
+  // repeating entries that fell due (December's pay) record themselves just after the app opens
+  for (let i = 0; i < 60 && /Payday 25 Dec/.test(document.body.textContent!); i++) await sleep(25);
+  await settle();
 }
 
 export const q = <T extends HTMLElement = HTMLElement>(sel: string) => document.querySelector<T>(sel);

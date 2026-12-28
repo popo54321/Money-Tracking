@@ -50,6 +50,8 @@ OUT=/tmp/new.json LOOK=new npx vitest run -c vitest.proto.config.ts proto/tools/
 SHARD=1/4 OUT=/tmp/press.json npx vitest run -c vitest.proto.config.ts proto/tools/press.test.tsx
 # money already on a phone and old backup files open the same: see the top of the file
 STEP=open LOOK=new FILE=/tmp/backup.json OUT=/tmp/x.json npx vitest run -c vitest.proto.config.ts proto/tools/olddata.test.tsx
+# the released app starts in tabs, and the softer look switch works
+npx vitest run -c vitest.proto.config.ts proto/tools/start.test.tsx
 # the guided tour points at the same things
 npx vitest run -c vitest.proto.config.ts proto/tools/tour.test.tsx
 ```

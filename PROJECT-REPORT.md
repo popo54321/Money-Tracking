@@ -47,6 +47,7 @@ Newest first. Every pull request or push adds an entry here, with what was asked
   - The type check, formatting and 188 tests.
   - A backup from 1.35.2 and one made by version 1.5.0's own code: opened with 1.35.2 and 1.36.0, then every main page and account opened. The same rows were stored and the same totals shown.
   - Every control and line of text, and every button, as below, run again on this version.
+  - The released app itself starts in tabs, keeps them on a phone turned on its side, and remembers the Softer look switch.
   - "Will my money be enough?" in both arrangements, phone and computer: same content, the short setup, changing a number, bringing in investments, leaving and coming back, and the tour's 13 steps.
 - **Not checked:** a real browser, a real phone, and a screen reader. The graph in the calculator was drawn on a stand-in canvas, so its picture wasn't seen.
 
