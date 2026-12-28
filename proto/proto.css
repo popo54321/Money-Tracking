@@ -39,6 +39,10 @@
   background: #f3f4f6;
   color: #111;
 }
+.pbar .psoft:disabled {
+  opacity: 0.45;
+}
+.pbar .psoft,
 .pbar .pwide {
   border: 1px solid #6b7280;
   border-radius: 9px;
@@ -47,6 +51,14 @@
   color: #c4c8d0;
 }
 @media (max-width: 899px) {
+  .pbar {
+    justify-content: space-between;
+    gap: 6px;
+    padding: 0 8px;
+  }
+  .pbar button {
+    padding: 0 9px;
+  }
   .pbar .pwide,
   .pnote {
     display: none;
@@ -54,4 +66,7 @@
 }
 #root .topbar {
   top: var(--proto);
+}
+#root .retire-screen {
+  height: calc(100dvh - var(--proto));
 }

@@ -8,7 +8,9 @@ import { orderGroups } from '../domain/groups';
 import { buzz } from '../services/haptics';
 import { noteSuggestions } from '../domain/notes';
 import { accountCurrencies, accountGroupsOf, type Account, type Category, type CategoryKind } from '../domain/types';
-import { useApp } from '../state/app';
+import { useApp, useData } from '../state/app';
+import { useLayoutState } from '../ui/layout';
+import { addDays } from '../domain/dates';
 import { accountColour, accountEmoji, categoryEmoji, nameColour } from '../ui/emoji';
 import { Mascot } from '../ui/Mascot';
 import { uid } from '../db/db';
@@ -671,7 +673,7 @@ export function CategoryGrid({
   value?: string;
   onPick: (id: string) => void;
 }) {
-  const { profile } = useApp();
+  const { profile, today } = useApp();
   const [editing, setEditing] = useState<Category | null>(null);
   // the app's own categories (Move fee) are never picked by hand
   const list = categories.filter((c) => c.kind === kind && !c.system && (!c.archived || c.id === value));
@@ -679,6 +681,21 @@ export function CategoryGrid({
     list.map((c) => c.group),
     profile.categoryGroupOrder,
   );
+  // new arrangement, phone: the eight used most in the last three months come first, and one tap shows them all
+  const { layout, wide } = useLayoutState();
+  const data = useData();
+  const [all, setAll] = useState(false);
+  const usual = useMemo(() => {
+    const since = addDays(today, -90);
+    const n = new Map<string, number>();
+    for (const t of data.txs)
+      if (t.kind === kind && t.categoryId && t.amount > 0 && t.date >= since) n.set(t.categoryId, (n.get(t.categoryId) ?? 0) + 1);
+    const top = [...list].sort((a, b) => (n.get(b.id) ?? 0) - (n.get(a.id) ?? 0)).slice(0, 8);
+    const picked = list.find((c) => c.id === value);
+    return picked && !top.includes(picked) ? [...top.slice(0, 7), picked] : top;
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [data.txs, categories, kind, value, today]);
+  const inShort = layout === 'new' && !wide && !all && list.length > 8;
   const newCategory = (group: string): Category => ({
     id: uid(),
     profileId: profile.id,
@@ -688,26 +705,39 @@ export function CategoryGrid({
     order: Math.max(0, ...categories.map((c) => c.order)) + 1,
     archived: false,
   });
+  const button = (c: Category) => (
+    <button
+      key={c.id}
+      type="button"
+      className={`cat ${c.id === value ? 'on' : ''}`}
+      onClick={() => {
+        onPick(c.id);
+        setAll(false);
+      }}
+      {...holdProps(() => setEditing(c))}
+    >
+      <span className="e">{categoryEmoji(c)}</span>
+      <span className="n">{c.name}</span>
+    </button>
+  );
+  const editor = editing && <CategoryEditor category={editing} onClose={() => setEditing(null)} />;
+  if (inShort)
+    return (
+      <>
+        <div className="cat-grid">{usual.map(button)}</div>
+        <button type="button" className="btn ghost sm block show-more all-cats" onClick={() => setAll(true)}>
+          All categories ({list.length})
+        </button>
+        {editor}
+      </>
+    );
   return (
     <div>
       {groups.map((g, gi) => (
         <div key={g}>
           {(kind === 'expense' || groups.length > 1) && <div className="cat-group-name">{g}</div>}
           <div className="cat-grid">
-            {list
-              .filter((c) => c.group === g)
-              .map((c) => (
-                <button
-                  key={c.id}
-                  type="button"
-                  className={`cat ${c.id === value ? 'on' : ''}`}
-                  onClick={() => onPick(c.id)}
-                  {...holdProps(() => setEditing(c))}
-                >
-                  <span className="e">{categoryEmoji(c)}</span>
-                  <span className="n">{c.name}</span>
-                </button>
-              ))}
+            {list.filter((c) => c.group === g).map(button)}
             {gi === groups.length - 1 && (
               <button type="button" className="cat cat-new" onClick={() => setEditing(newCategory(g))}>
                 <span className="e">＋</span>
@@ -727,7 +757,7 @@ export function CategoryGrid({
         </button>
       )}
       <div className="tiny muted mt">Tip: press and hold a category to edit it.</div>
-      {editing && <CategoryEditor category={editing} onClose={() => setEditing(null)} />}
+      {editor}
     </div>
   );
 }

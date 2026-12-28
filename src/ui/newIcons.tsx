@@ -1,6 +1,14 @@
 // Pictures for the new arrangement in the Financial theme: drawn icons for the places, and pictures for the tools
 // where today's version has signs such as ÷ and ◫.
+import { useApp } from '../state/app';
+import { useLayoutState } from './layout';
 import type { TileKey } from './skins';
+
+/** The softer look is on, and the theme is the plain Financial one that has signs and initials today. */
+export function useSoftPlain(): boolean {
+  const { layout, soft } = useLayoutState();
+  return useApp().skin.plain && layout === 'new' && soft;
+}
 
 export const TOOL_PICTURES: Record<TileKey, string> = {
   convert: '💱',

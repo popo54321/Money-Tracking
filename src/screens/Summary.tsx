@@ -8,6 +8,7 @@ import { useApp, useData } from '../state/app';
 import { categoryEmoji, groupColour, groupEmoji } from '../ui/emoji';
 import { ProfileSwitch } from './Home';
 import { Panes } from '../components/Panes';
+import { useLayoutState } from '../ui/layout';
 import { holdProps } from '../components/hold';
 import { CategoryEditor } from '../components/CategoryEditor';
 import type { Category } from '../domain/types';
@@ -17,6 +18,7 @@ type Mode = 'month' | 'year' | 'custom';
 export function Summary() {
   const { currency, rates, today, go, profile } = useApp();
   const data = useData();
+  const { layout } = useLayoutState();
   const [mode, setMode] = useState<Mode>('month');
   const [month, setMonth] = useState(monthKey(today));
   const [year, setYear] = useState(Number(today.slice(0, 4)));
@@ -106,6 +108,12 @@ export function Summary() {
     </button>
   );
 
+  const monthClose = (
+    <button className="btn sky block mt" onClick={() => go({ name: 'monthClose' })}>
+      📋 Month close (month-end numbers)
+    </button>
+  );
+
   return (
     <>
       <Topbar title={<SkinName k="summary" />} right={<ProfileSwitch />} noBack />
@@ -169,6 +177,7 @@ export function Summary() {
           </div>
         )}
 
+        {layout === 'new' && monthClose}
         <Panes
           id="summary"
           order={['out', 'in']}
@@ -220,9 +229,7 @@ export function Summary() {
         />
         <div className="tiny muted mt center">Tip: press and hold a category to edit it.</div>
         {editing && <CategoryEditor category={editing} onClose={() => setEditing(null)} />}
-        <button className="btn sky block mt" onClick={() => go({ name: 'monthClose' })}>
-          📋 Month close (month-end numbers)
-        </button>
+        {layout === 'old' && monthClose}
       </div>
     </>
   );

@@ -10,6 +10,10 @@ export default defineConfig({
   publicDir: at('./public'),
   plugins: [react()],
   base: './',
-  define: { __APP_VERSION__: JSON.stringify(pkg.version) },
+  // the try-out never talks to the real family sharing service
+  define: {
+    __APP_VERSION__: JSON.stringify(pkg.version),
+    'import.meta.env.VITE_SYNC_URL': JSON.stringify('https://example.invalid'),
+  },
   build: { outDir: at('./dist-proto'), emptyOutDir: true, target: 'es2020', chunkSizeWarningLimit: 900 },
 });

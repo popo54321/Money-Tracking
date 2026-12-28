@@ -35,7 +35,7 @@ export async function seed(who: Who): Promise<void> {
   const base = accounts[0];
   accounts.push(
     { ...base, id: 'd-master', name: 'Mastercard', type: 'credit', group: 'Credit', openingBalance: 0, creditLimit: 40000, statementDay: 5, dueDay: 25, payFromAccountId: 'd-bank', order: 7 },
-    { ...base, id: 'd-rabbit', name: 'Rabbit card', type: 'cash', group: 'Cash', openingBalance: 700, order: 8 },
+    { ...base, id: 'd-rabbit', name: 'Rabbit card', type: 'cash', group: 'Cash', openingBalance: 2700, order: 8 },
     { ...base, id: 'd-emerg', name: 'Emergency fund', openingBalance: 90000, order: 9 },
   );
   for (const a of accounts) a.openingDate = addDays(today, -100);
@@ -55,7 +55,8 @@ export async function seed(who: Who): Promise<void> {
     ['Movies', ['Cinema'], 220, 320, ['d-card']],
     ['Books', ['Bookshop'], 200, 500, ['d-card']],
   ];
-  const txs = d.txs as Tx[];
+  // the tour's own "Pay" goes: the pay below arrives once a month, and payday adds this month's by itself
+  const txs = (d.txs = (d.txs as Tx[]).filter((t) => t.note !== 'Pay')) as Tx[];
   let n = 0;
   const add = (t: Partial<Tx> & Pick<Tx, 'kind' | 'accountId' | 'amount' | 'date'>) =>
     txs.push({ id: `p-${++n}`, profileId: P, value: t.amount, valueCurrency: 'THB', createdAt: now - 9e6 + n, updatedAt: now - 9e6 + n, ...t } as Tx);
@@ -73,7 +74,7 @@ export async function seed(who: Who): Promise<void> {
         accountId: k[4][Math.floor(rnd() * k[4].length)],
       });
     }
-    if (date.endsWith('-25') && ago > 0) add({ kind: 'income', date, accountId: 'd-bank', amount: 45000, categoryId: cat('Salary').id, note: 'Pay' });
+    if (date.endsWith('-25') && date.slice(0, 7) !== today.slice(0, 7)) add({ kind: 'income', date, accountId: 'd-bank', amount: 45000, categoryId: cat('Salary').id, note: 'Pay' });
     if (date.endsWith('-01')) add({ kind: 'expense', date, accountId: 'd-bank', amount: 12000, categoryId: cat('Rent').id, note: 'Rent' });
     if (date.endsWith('-03')) add({ kind: 'expense', date, accountId: 'd-bank', amount: 1180, categoryId: cat('Bills').id, note: 'Electricity and water' });
     if (date.endsWith('-08'))

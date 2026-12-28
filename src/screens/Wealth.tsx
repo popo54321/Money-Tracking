@@ -1,3 +1,4 @@
+import { Panes } from '../components/Panes';
 import { useState } from 'react';
 import { AmountField, Field, Seg, Sheet, Topbar, Sparkle, SkinName } from '../components/ui';
 import { diffDays, fmtAgo } from '../domain/dates';
@@ -382,74 +383,103 @@ export function Wealth() {
           </div>
         </div>
 
-        <InvestmentsCard rows={invest} />
-
-        <HoldingCard
-          title="Bitcoin"
-          emoji="🪙"
-          colour="butter"
-          status={btc}
-          unit="BTC"
-          unitDp={8}
-          priceLine={<>1 BTC = {fmtMoney(btcPrice, currency, { dp: 0 })}</>}
-          extra={
-            <div className="tiny muted">
-              {prices.btcFetchedAt ? `${prices.btcSource}, ${fmtAgo(prices.btcFetchedAt)}` : 'built-in price until first update'}
-            </div>
-          }
-          onBuy={() =>
-            btcAccounts[0]
-              ? go({ name: 'entry', kind: 'transfer', accountId: bank?.id, toAccountId: btcAccounts[0].id, note: 'Buy BTC' })
-              : go({ name: 'accountEdit' })
-          }
-          onCost={setCostFor}
-          onCapital={() => setCapitalFor('btc')}
-          overall={!!profile.wealthCapital?.btc}
-        />
-
-        <HoldingCard
-          title="Gold"
-          emoji="🥇"
-          colour="peach"
-          status={gold}
-          unit="บาท"
-          unitDp={4}
-          priceLine={<>ทองบาทละ {fmtMoney(goldPrice ?? null, 'THB', { dp: 0 })}</>}
-          extra={
-            <>
-              <div className="small mt">
-                Gold bar 96.5%: shop buys {fmtMoney(prices.goldBuyThb ?? null, 'THB', { dp: 0 })} · sells{' '}
-                {fmtMoney(prices.goldSellThb ?? null, 'THB', { dp: 0 })} per baht
-                {gold.units ? ` · you hold ${fmtNumber(gold.units * BAHT_WEIGHT_GRAMS, 2)} g` : ''}
-              </div>
-              <div className="tiny muted">
-                {prices.goldFetchedAt
-                  ? `${prices.goldSource}, ${fmtAgo(prices.goldFetchedAt)}`
-                  : (prices.goldSource ?? 'built-in price')}
-                {prices.goldIsEstimate ? ' (estimate)' : ''}
-              </div>
-              <div className="mt">
-                <Seg
-                  value={side}
-                  onChange={(v) => updateSettings({ goldPriceSide: v })}
-                  options={[
-                    { v: 'buy', label: 'Value at shop’s buy price' },
-                    { v: 'sell', label: 'at sell price' },
-                  ]}
+        <Panes
+          id="wealth"
+          panes={[
+            { id: 'invest', label: 'Investments', body: <InvestmentsCard rows={invest} /> },
+            {
+              id: 'btc',
+              label: 'Bitcoin',
+              col: 2,
+              body: (
+                <HoldingCard
+                  title="Bitcoin"
+                  emoji="🪙"
+                  colour="butter"
+                  status={btc}
+                  unit="BTC"
+                  unitDp={8}
+                  priceLine={<>1 BTC = {fmtMoney(btcPrice, currency, { dp: 0 })}</>}
+                  extra={
+                    <div className="tiny muted">
+                      {prices.btcFetchedAt
+                        ? `${prices.btcSource}, ${fmtAgo(prices.btcFetchedAt)}`
+                        : 'built-in price until first update'}
+                    </div>
+                  }
+                  onBuy={() =>
+                    btcAccounts[0]
+                      ? go({
+                          name: 'entry',
+                          kind: 'transfer',
+                          accountId: bank?.id,
+                          toAccountId: btcAccounts[0].id,
+                          note: 'Buy BTC',
+                        })
+                      : go({ name: 'accountEdit' })
+                  }
+                  onCost={setCostFor}
+                  onCapital={() => setCapitalFor('btc')}
+                  overall={!!profile.wealthCapital?.btc}
                 />
-              </div>
-            </>
-          }
-          onBuy={() =>
-            goldAccounts[0]
-              ? go({ name: 'entry', kind: 'transfer', accountId: bank?.id, toAccountId: goldAccounts[0].id, note: 'Buy gold' })
-              : go({ name: 'accountEdit' })
-          }
-          onCost={setCostFor}
-          onCapital={() => setCapitalFor('gold')}
-          overall={!!profile.wealthCapital?.gold}
+              ),
+            },
+            {
+              id: 'gold',
+              label: 'Gold',
+              body: (
+                <HoldingCard
+                  title="Gold"
+                  emoji="🥇"
+                  colour="peach"
+                  status={gold}
+                  unit="บาท"
+                  unitDp={4}
+                  priceLine={<>ทองบาทละ {fmtMoney(goldPrice ?? null, 'THB', { dp: 0 })}</>}
+                  extra={
+                    <>
+                      <div className="small mt">
+                        Gold bar 96.5%: shop buys {fmtMoney(prices.goldBuyThb ?? null, 'THB', { dp: 0 })} · sells{' '}
+                        {fmtMoney(prices.goldSellThb ?? null, 'THB', { dp: 0 })} per baht
+                        {gold.units ? ` · you hold ${fmtNumber(gold.units * BAHT_WEIGHT_GRAMS, 2)} g` : ''}
+                      </div>
+                      <div className="tiny muted">
+                        {prices.goldFetchedAt
+                          ? `${prices.goldSource}, ${fmtAgo(prices.goldFetchedAt)}`
+                          : (prices.goldSource ?? 'built-in price')}
+                        {prices.goldIsEstimate ? ' (estimate)' : ''}
+                      </div>
+                      <div className="mt">
+                        <Seg
+                          value={side}
+                          onChange={(v) => updateSettings({ goldPriceSide: v })}
+                          options={[
+                            { v: 'buy', label: 'Value at shop’s buy price' },
+                            { v: 'sell', label: 'at sell price' },
+                          ]}
+                        />
+                      </div>
+                    </>
+                  }
+                  onBuy={() =>
+                    goldAccounts[0]
+                      ? go({
+                          name: 'entry',
+                          kind: 'transfer',
+                          accountId: bank?.id,
+                          toAccountId: goldAccounts[0].id,
+                          note: 'Buy gold',
+                        })
+                      : go({ name: 'accountEdit' })
+                  }
+                  onCost={setCostFor}
+                  onCapital={() => setCapitalFor('gold')}
+                  overall={!!profile.wealthCapital?.gold}
+                />
+              ),
+            },
+          ]}
         />
-
         <button
           className="btn sky block"
           disabled={busy}

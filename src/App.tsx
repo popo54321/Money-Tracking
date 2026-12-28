@@ -1,6 +1,9 @@
 import { lazy, Suspense, useEffect, useRef, useState, useSyncExternalStore, type ComponentType } from 'react';
 import { closeView, currentView, onViewChange, READ_ONLY } from './db/db';
-import { AppProvider, useApp } from './state/app';
+import { AppProvider, useApp, type Route } from './state/app';
+import { useLayoutState } from './ui/layout';
+import { PlaceIcon, TOOL_PICTURES, useSoftPlain, type PlaceKey } from './ui/newIcons';
+import type { TileKey } from './ui/skins';
 import { moveFeesIntoTheirCategory, postDuePaydays, postDueRecurring } from './db/repo';
 import { refreshPrices } from './services/prices';
 import { autoBackupIfDue } from './services/backup';
@@ -23,7 +26,7 @@ import { AccountEdit } from './screens/AccountEdit';
 import { Entry } from './screens/Entry';
 import { TxList } from './screens/TxList';
 import { Summary } from './screens/Summary';
-import { More } from './screens/More';
+import { More, toolGroups } from './screens/More';
 import { RecurringList, RecurringEdit } from './screens/Recurring';
 import { PaydayEdit } from './screens/Payday';
 import { Retire } from './screens/Retire';
@@ -127,14 +130,17 @@ function Screen() {
 
 function TabBar() {
   const { route, tab, go, stackDepth, skin } = useApp();
+  const { wide } = useLayoutState();
+  const pictures = useSoftPlain();
   const root = stackDepth === 1 ? route.name : null;
   // forms keep their Save button at the bottom instead of the tab bar
   // the calculator uses the whole screen
-  if (route.name === 'entry' || route.name === 'accountEdit' || route.name === 'recurringEdit' || route.name === 'retire')
-    return null;
-  const t = (name: 'home' | 'accounts' | 'summary' | 'more', emoji: string, label: string) => (
+  const form =
+    route.name === 'entry' || route.name === 'accountEdit' || route.name === 'recurringEdit' || route.name === 'retire';
+  if (form && !wide) return null;
+  const t = (name: PlaceKey, emoji: string, label: string) => (
     <button className={`tab ${root === name ? 'on' : ''}`} onClick={() => tab(name)} aria-label={label} data-tour={`tab-${name}`}>
-      <span className="ti">{emoji}</span>
+      <span className="ti">{pictures ? <PlaceIcon name={name} /> : emoji}</span>
       {label}
     </button>
   );
@@ -149,7 +155,35 @@ function TabBar() {
         {t('summary', skin.tabs.summary, 'Summary')}
         {t('more', skin.tabs.more, 'More')}
       </div>
+      {wide && <SideTools />}
     </nav>
+  );
+}
+
+/** Computer: everything on the More page is one click away, under the four places. */
+function SideTools() {
+  const { route, tab, go, skin } = useApp();
+  const pictures = useSoftPlain();
+  const open = (r: Route) => {
+    tab('more');
+    go(r);
+  };
+  const link = (k: TileKey, label: string, r: Route) => (
+    <button key={k} className={`side-link ${route.name === r.name ? 'on' : ''}`} onClick={() => open(r)}>
+      <span className="e">{pictures ? TOOL_PICTURES[k] : skin.tiles[k]}</span>
+      {label}
+    </button>
+  );
+  return (
+    <div className="side-tools">
+      {toolGroups(skin).map((g) => (
+        <div key={g.label}>
+          <div className="side-label">{g.label}</div>
+          {g.tiles.map((x) => link(x.k, x.t, x.r))}
+          {g.label === 'Plan & grow' && link('retire', 'Will my money be enough?', { name: 'retire' })}
+        </div>
+      ))}
+    </div>
   );
 }
 

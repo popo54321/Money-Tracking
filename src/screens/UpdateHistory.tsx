@@ -28,7 +28,7 @@ export function UpdateHistory() {
           </div>
         ))}
         {shown.length < CHANGELOG.length && (
-          <button className="btn ghost block" onClick={() => setN(n + 20)}>
+          <button className="btn ghost block show-more" onClick={() => setN(n + 20)}>
             Show older versions ({CHANGELOG.length - shown.length})
           </button>
         )}

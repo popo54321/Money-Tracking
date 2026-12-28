@@ -1,16 +1,18 @@
 import { SkinName, Topbar } from '../components/ui';
-import { useApp } from '../state/app';
+import { useApp, type Route } from '../state/app';
 import { APP_VERSION } from '../services/platform';
 
-import type { TileKey } from '../ui/skins';
+import type { SkinDef, TileKey } from '../ui/skins';
+import { TOOL_PICTURES, useSoftPlain } from '../ui/newIcons';
 import { ProfileSwitch } from './Home';
 import { startTour } from '../components/Tour';
 
-export function More() {
-  const { go, skin } = useApp();
+type Tile = { k: TileKey; t: string; d: string; c: string; r: Route };
+
+/** Every tool, in its groups: the More page, and the computer's sidebar. */
+export function toolGroups(skin: SkinDef): { label: string; tiles: Tile[] }[] {
   const n = (k: 'budget' | 'goals' | 'wealth') => skin.names[k].replace(/\s*\p{Extended_Pictographic}.*$/u, '');
-  type T = { k: TileKey; t: string; d: string; c: string; r: Parameters<typeof go>[0] };
-  const groups: { label: string; tiles: T[] }[] = [
+  return [
     {
       label: 'Everyday',
       tiles: [
@@ -39,12 +41,20 @@ export function More() {
       ],
     },
   ];
+}
+
+export function More() {
+  const { go, skin } = useApp();
+  const groups = toolGroups(skin);
+  // the softer look has pictures here too, where the Financial theme has signs
+  const soft = useSoftPlain();
+  const icon = (k: TileKey) => (soft ? TOOL_PICTURES[k] : skin.tiles[k]);
   return (
     <>
       <Topbar title={<SkinName k="more" />} right={<ProfileSwitch />} noBack />
       <div className="page">
         <button className="guide-strip" data-tour="tile-guide" onClick={() => startTour('pick')}>
-          <span className="e">{skin.tiles.guide}</span>
+          <span className="e">{icon('guide')}</span>
           <span className="grow">
             <b>How to use</b> · shows you where to tap
           </span>
@@ -56,7 +66,7 @@ export function More() {
             <div className="tiles">
               {g.tiles.map((x) => (
                 <button key={x.k} className={`tile ${x.c}`} data-tour={`tile-${x.k}`} onClick={() => go(x.r)}>
-                  <span className="e">{skin.tiles[x.k]}</span>
+                  <span className="e">{icon(x.k)}</span>
                   <span>
                     <div className="t">{x.t}</div>
                     <div className="d">{x.d}</div>
@@ -67,7 +77,7 @@ export function More() {
           </div>
         ))}
         <button className="big-tile" data-tour="retire" onClick={() => go({ name: 'retire' })}>
-          <span className="e">{skin.tiles.retire}</span>
+          <span className="e">{icon('retire')}</span>
           <span>
             <div className="t">Will my money be enough?</div>
             <div className="d">Plan to retirement, check your money’s health and meet your adventurer</div>

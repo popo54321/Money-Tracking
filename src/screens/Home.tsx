@@ -26,7 +26,7 @@ import { onNativeUpdateState, tryApplyNative, type NativeUpdateState } from '../
 import { useDataKept } from '../services/storage';
 import { isNative } from '../services/platform';
 import { useApp, useData } from '../state/app';
-import { openPane, Panes } from '../components/Panes';
+import { NewBox, openPane, Panes } from '../components/Panes';
 import { useLayoutState } from '../ui/layout';
 
 /** Family view: the phones in the family whose money this phone may see (asked once every few minutes). */
@@ -448,7 +448,7 @@ function MonthEntries() {
       ) : list.length === 0 ? (
         <div className="card center small muted">No entries in {fmtMonth(month)}.</div>
       ) : (
-        <TxGroups key={month} txs={list} startDays={5} />
+        <TxGroups key={month} txs={list} startDays={3} />
       )}
     </>
   );
@@ -507,40 +507,41 @@ export function Home() {
         />
         <OverdueCards />
 
-        <div className="hero" data-tour="hero">
-          <Sparkle k="home" />
-          <div className="label">Net worth</div>
-          <div className="big">{fmtMoney(nw.total, currency)}</div>
-          <LiquidLine liquid={nw.liquid} />
-          <div className="stat-row">
-            <div className="stat">
-              <div className="k">Income</div>
-              <div className="v pos">{fmtMoney(sum.income.total, currency, { compact: true })}</div>
+        <NewBox className="home-top">
+          <div className="hero" data-tour="hero">
+            <Sparkle k="home" />
+            <div className="label">Net worth</div>
+            <div className="big">{fmtMoney(nw.total, currency)}</div>
+            <LiquidLine liquid={nw.liquid} />
+            <div className="stat-row">
+              <div className="stat">
+                <div className="k">Income</div>
+                <div className="v pos">{fmtMoney(sum.income.total, currency, { compact: true })}</div>
+              </div>
+              <div className="stat">
+                <div className="k">Spent</div>
+                <div className="v neg">{fmtMoney(sum.expense.total, currency, { compact: true })}</div>
+              </div>
+              <div className="stat">
+                <div className="k">Left over so far</div>
+                <div className="v">{fmtMoney(sum.surplus, currency, { compact: true })}</div>
+              </div>
             </div>
-            <div className="stat">
-              <div className="k">Spent</div>
-              <div className="v neg">{fmtMoney(sum.expense.total, currency, { compact: true })}</div>
-            </div>
-            <div className="stat">
-              <div className="k">Left over so far</div>
-              <div className="v">{fmtMoney(sum.surplus, currency, { compact: true })}</div>
-            </div>
+            {nw.missing.length > 0 && <div className="tiny mt">Not counted (no price): {nw.missing.join(', ')}</div>}
           </div>
-          {nw.missing.length > 0 && <div className="tiny mt">Not counted (no price): {nw.missing.join(', ')}</div>}
-        </div>
 
-        <div className="quick-actions" data-tour="quick">
-          <button className="btn pink" onClick={() => go({ name: 'entry', kind: 'expense' })}>
-            − Spend
-          </button>
-          <button className="btn mint" onClick={() => go({ name: 'entry', kind: 'income' })}>
-            + Income
-          </button>
-          <button className="btn" onClick={() => go({ name: 'entry', kind: 'transfer' })}>
-            ⇄ Move
-          </button>
-        </div>
-
+          <div className="quick-actions" data-tour="quick">
+            <button className="btn pink" onClick={() => go({ name: 'entry', kind: 'expense' })}>
+              − Spend
+            </button>
+            <button className="btn mint" onClick={() => go({ name: 'entry', kind: 'income' })}>
+              + Income
+            </button>
+            <button className="btn" onClick={() => go({ name: 'entry', kind: 'transfer' })}>
+              ⇄ Move
+            </button>
+          </div>
+        </NewBox>
         <Panes
           id="home"
           order={['entries', 'limits', 'coming', 'prices']}

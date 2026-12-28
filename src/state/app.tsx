@@ -385,9 +385,9 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   // theme
   const skin = getSkin(settings.skin);
-  // the new arrangement shows pictures instead of initials (DI, CO…) in every theme
-  const { layout } = useLayoutState();
-  setPlainIcons(skin.plain && layout === 'old');
+  // the softer look shows pictures instead of initials (DI, CO…)
+  const { layout, soft } = useLayoutState();
+  setPlainIcons(skin.plain && !(layout === 'new' && soft));
   useEffect(() => {
     const root = document.documentElement;
     if (settings.theme === 'system') root.removeAttribute('data-theme');

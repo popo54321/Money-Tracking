@@ -126,3 +126,8 @@ export function Panes({ id, panes, order }: { id: string; panes: Pane[]; order?:
     </div>
   );
 }
+
+/** A box only the new arrangement has, to lay parts out side by side. Today's arrangement gets the parts alone. */
+export function NewBox({ className, children }: { className: string; children: ReactNode }) {
+  return useLayoutState().layout === 'new' ? <div className={className}>{children}</div> : <>{children}</>;
+}
