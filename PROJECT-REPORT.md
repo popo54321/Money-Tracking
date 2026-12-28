@@ -49,7 +49,8 @@ Newest first. Every pull request or push adds an entry here, with what was asked
   - Every control and line of text, and every button, as below, run again on this version.
   - The released app itself starts in tabs, keeps them on a phone turned on its side, and remembers the Softer look switch.
   - "Will my money be enough?" in both arrangements, phone and computer: same content, the short setup, changing a number, bringing in investments, leaving and coming back, and the tour's 13 steps.
-- **Not checked:** a real browser, a real phone, and a screen reader. The graph in the calculator was drawn on a stand-in canvas, so its picture wasn't seen.
+  - After the release, the live website in a real browser, at computer width and at 500 px: Home, the tour's first steps, More, Add entry, Settings, the Softer look on Auto, and the calculator. The published Android app holds 1.36.0 and none of the try-out.
+- **Not checked:** a real phone, a screen reader, an update from 1.35.2 on a phone, and the other pages in a real browser.
 
 ### 2026-12-28: Friendlier, shorter pages: the try-out
 
