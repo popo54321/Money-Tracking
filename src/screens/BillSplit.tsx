@@ -24,6 +24,7 @@ import { copyText } from '../services/platform';
 import { holdProps } from '../components/hold';
 import { QuickActions } from '../components/QuickActions';
 import { useApp, useData } from '../state/app';
+import { Panes } from '../components/Panes';
 
 export function BillList() {
   const { go, profile, today, settings, confirm, removeWithUndo } = useApp();
@@ -683,327 +684,365 @@ export function BillEdit({ id }: { id: string }) {
           </Field>
         </div>
 
-        <div className="section-title" data-tour="bill-people">
-          👯 People ({b.people.length}) <span className="grow" />
-          <button className="btn sm ghost" onClick={() => setCurOpen(true)}>
-            {cur} ▾
-          </button>
-        </div>
-        <div className="chips mb">
-          {b.people.map((p) => (
-            <button key={p.id} className="chip" onClick={() => setPersonEdit(p)}>
-              <Avatar name={p.name} /> {p.name} {p.exemptCharges ? '🎁' : ''}
-              {p.paidById ? '🤝' : ''}
-            </button>
-          ))}
-        </div>
-        <div className="hstack mb">
-          <input
-            placeholder="Add a person"
-            value={newName}
-            onChange={(e) => setNewName(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && addPerson()}
-          />
-          <button className="btn" onClick={addPerson}>
-            ＋
-          </button>
-        </div>
-
-        <Seg
-          value={b.mode}
-          onChange={(m) => update({ mode: m })}
-          options={[
-            { v: 'itemised', label: '🧾 By what they had' },
-            { v: 'even', label: '➗ Split evenly' },
+        <Panes
+          id="bill"
+          panes={[
+            {
+              id: 'orders',
+              label: 'Orders',
+              body: (
+                <>
+                  {' '}
+                  <div className="section-title" data-tour="bill-people">
+                    👯 People ({b.people.length}) <span className="grow" />
+                    <button className="btn sm ghost" onClick={() => setCurOpen(true)}>
+                      {cur} ▾
+                    </button>
+                  </div>
+                  <div className="chips mb">
+                    {b.people.map((p) => (
+                      <button key={p.id} className="chip" onClick={() => setPersonEdit(p)}>
+                        <Avatar name={p.name} /> {p.name} {p.exemptCharges ? '🎁' : ''}
+                        {p.paidById ? '🤝' : ''}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="hstack mb">
+                    <input
+                      placeholder="Add a person"
+                      value={newName}
+                      onChange={(e) => setNewName(e.target.value)}
+                      onKeyDown={(e) => e.key === 'Enter' && addPerson()}
+                    />
+                    <button className="btn" onClick={addPerson}>
+                      ＋
+                    </button>
+                  </div>
+                  <Seg
+                    value={b.mode}
+                    onChange={(m) => update({ mode: m })}
+                    options={[
+                      { v: 'itemised', label: '🧾 By what they had' },
+                      { v: 'even', label: '➗ Split evenly' },
+                    ]}
+                  />
+                  {b.mode === 'even' && (
+                    <div className="tiny muted mt">
+                      Food is shared equally by everyone. Items under “Only for some” (drinks…) are shared only by the people
+                      ticked.
+                    </div>
+                  )}
+                  {b.mode === 'even' ? (
+                    <>
+                      <div className="section-title" data-tour="bill-shared">
+                        🍜 Food for everyone
+                      </div>
+                      <div className="person-card">
+                        {food.map((i) => (
+                          <ItemLine key={i.id} item={i} currency={cur} onChange={setItem} onRemove={() => removeItem(i.id)} />
+                        ))}
+                        <div className="between">
+                          <button
+                            className="btn sm ghost"
+                            onClick={() =>
+                              update({ items: [...b.items, { id: uid(), name: '', price: 0, sharedBy: [], shared: false }] })
+                            }
+                          >
+                            ＋ Add dish
+                          </button>
+                          <span className="tiny muted">
+                            {fmtMoney(foodTotal, cur)} ÷ {b.people.length} ={' '}
+                            {fmtMoney(b.people.length ? foodTotal / b.people.length : 0, cur)} each
+                          </span>
+                        </div>
+                      </div>
+                    </>
+                  ) : (
+                    <>
+                      <div className="section-title" data-tour="bill-own">
+                        🍜 Own orders
+                      </div>
+                      {tableItems.length > 0 && (
+                        <div className="person-card">
+                          <div className="bold">🍽️ For the whole table (shared by everyone)</div>
+                          {tableItems.map((i) => (
+                            <ItemLine key={i.id} item={i} currency={cur} onChange={setItem} onRemove={() => removeItem(i.id)} />
+                          ))}
+                        </div>
+                      )}
+                    </>
+                  )}
+                  {b.mode === 'itemised' &&
+                    b.people.map((p) => {
+                      const own = b.items.filter((i) => !i.shared && i.sharedBy[0] === p.id);
+                      return (
+                        <div key={p.id} className="person-card">
+                          <div className="hstack">
+                            <Avatar name={p.name} />
+                            <span className="bold grow">{p.name}</span>
+                            <span className="small muted">
+                              {fmtMoney(
+                                own.reduce((s, i) => s + (i.price || 0), 0),
+                                cur,
+                              )}
+                            </span>
+                          </div>
+                          {own.map((i) => (
+                            <ItemLine key={i.id} item={i} currency={cur} onChange={setItem} onRemove={() => removeItem(i.id)} />
+                          ))}
+                          <button
+                            className="btn sm ghost"
+                            onClick={() =>
+                              update({ items: [...b.items, { id: uid(), name: '', price: 0, sharedBy: [p.id], shared: false }] })
+                            }
+                          >
+                            ＋ Add order
+                          </button>
+                        </div>
+                      );
+                    })}
+                  <div className="section-title" data-tour="bill-shared-items">
+                    {b.mode === 'even'
+                      ? '🍻 Only for some (drinks…, split between the people ticked)'
+                      : '🍻 Shared items (split between the people ticked)'}
+                  </div>
+                  {shared.map((i) => (
+                    <div key={i.id} className="person-card">
+                      <ItemLine item={i} currency={cur} onChange={setItem} onRemove={() => removeItem(i.id)} />
+                      <div className="between mt">
+                        <span className="tiny muted">
+                          Shared by {i.sharedBy.length || 'everyone'} ·{' '}
+                          {fmtMoney(i.sharedBy.length ? (i.price || 0) / i.sharedBy.length : 0, cur)} each
+                        </span>
+                        <span className="hstack">
+                          <button className="btn sm ghost" onClick={() => setItem({ ...i, sharedBy: b.people.map((p) => p.id) })}>
+                            All
+                          </button>
+                          <button className="btn sm ghost" onClick={() => setItem({ ...i, sharedBy: [] })}>
+                            None
+                          </button>
+                        </span>
+                      </div>
+                      <div className="chips">
+                        {b.people.map((p) => {
+                          const on = i.sharedBy.includes(p.id);
+                          return (
+                            <button
+                              key={p.id}
+                              className={`chip mint ${on ? 'on' : ''}`}
+                              onClick={() =>
+                                setItem({ ...i, sharedBy: on ? i.sharedBy.filter((x) => x !== p.id) : [...i.sharedBy, p.id] })
+                              }
+                            >
+                              {on ? '✓ ' : ''}
+                              {p.name}
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </div>
+                  ))}
+                  <button
+                    className="btn block mb"
+                    onClick={() =>
+                      update({
+                        items: [...b.items, { id: uid(), name: '', price: 0, sharedBy: b.people.map((p) => p.id), shared: true }],
+                      })
+                    }
+                  >
+                    {b.mode === 'even' ? '＋ Item only some people had' : '＋ Shared item (drinks, dishes for the table…)'}
+                  </button>
+                </>
+              ),
+            },
+            {
+              id: 'charges',
+              label: 'Charges & tip',
+              col: 2,
+              body: (
+                <>
+                  {' '}
+                  <div className="card">
+                    <h2 data-tour="bill-charges">🧾 Service charge, VAT & tip</h2>
+                    <div className="chips mb">
+                      <button className="chip" onClick={() => update({ servicePct: 10, vatPct: 7, vatOnService: true })}>
+                        10% + 7%
+                      </button>
+                      <button className="chip" onClick={() => update({ servicePct: 0, vatPct: 7 })}>
+                        VAT 7% only
+                      </button>
+                      <button className="chip" onClick={() => update({ servicePct: 0, vatPct: 0 })}>
+                        None
+                      </button>
+                    </div>
+                    <div className="grid2">
+                      <Field label="Service charge %">
+                        <NumberInput value={b.servicePct} onChange={(v) => update({ servicePct: v })} />
+                      </Field>
+                      <Field label="VAT %">
+                        <NumberInput value={b.vatPct} onChange={(v) => update({ vatPct: v })} />
+                      </Field>
+                    </div>
+                    <ToggleRow
+                      title="VAT on top of service charge"
+                      desc="Usual in Thailand"
+                      on={b.vatOnService}
+                      onChange={(v) => update({ vatOnService: v })}
+                    />
+                    <ToggleRow title="Round to whole numbers" on={b.roundWhole} onChange={(v) => update({ roundWhole: v })} />
+                    <div className="cat-group-name">💁 Tip</div>
+                    <div className="chips mb">
+                      {[0, 5, 10, 15, 20].map((t) => (
+                        <button
+                          key={t}
+                          className={`chip ${(b.tipPct ?? 0) === t ? 'on' : ''}`}
+                          onClick={() => update({ tipPct: t })}
+                        >
+                          {t === 0 ? 'No tip' : `${t}%`}
+                        </button>
+                      ))}
+                    </div>
+                    <Field label="Tip %">
+                      <NumberInput value={b.tipPct ?? 0} onChange={(v) => update({ tipPct: Math.max(0, v) })} />
+                    </Field>
+                    {(b.tipPct ?? 0) > 0 && (
+                      <ToggleRow
+                        title="Tip on the whole bill"
+                        desc={b.tipOnTotal ? 'Food + service charge + VAT' : 'Off: tip on the food only'}
+                        on={!!b.tipOnTotal}
+                        onChange={(v) => update({ tipOnTotal: v })}
+                      />
+                    )}
+                    <div className="cat-group-name">Round up to pay easily</div>
+                    <div className="chips mb">
+                      {[0, 10, 20, 50, 100].map((n) => (
+                        <button
+                          key={n}
+                          className={`chip ${(b.tipRoundTo ?? 0) === n ? 'on' : ''}`}
+                          onClick={() => update({ tipRoundTo: n })}
+                        >
+                          {n === 0 ? 'Exact' : `to ${fmtMoney(n, cur, { dp: 0 })}`}
+                        </button>
+                      ))}
+                    </div>
+                    {(b.tipRoundTo ?? 0) > 0 && (
+                      <Seg
+                        value={b.tipRoundTotal ? 'total' : 'tip'}
+                        onChange={(v) => update({ tipRoundTotal: v === 'total' })}
+                        options={[
+                          { v: 'tip', label: 'Round the tip' },
+                          { v: 'total', label: 'Round the whole bill' },
+                        ]}
+                      />
+                    )}
+                    <div className="tip-callout mt">
+                      <span>💁 Tip to leave</span>
+                      <b>{fmtMoney(r.tip, cur)}</b>
+                    </div>
+                    <div className="tiny muted">
+                      Tap a person above and turn on “Treat to service, VAT & tip” to have the others cover their share. The tip
+                      is shared like the service charge.
+                    </div>
+                  </div>
+                </>
+              ),
+            },
+            {
+              id: 'total',
+              label: 'Who pays',
+              col: 2,
+              body: (
+                <>
+                  {' '}
+                  <div className="hero" data-tour="bill-total">
+                    <Sparkle k="bills" />
+                    <div className="label">Total bill</div>
+                    <div className="big">{fmtMoney(r.total, cur)}</div>
+                    {/* service charge and VAT shown apart; the tip only when there is one (then two rows of two) */}
+                    <div className={`stat-row ${r.tip > 0.005 ? 'four' : ''}`}>
+                      <div className="stat">
+                        <div className="k">Food</div>
+                        <div className="v">{fmtMoney(r.subtotal, cur)}</div>
+                      </div>
+                      <div className="stat">
+                        <div className="k">Service {b.servicePct ? `${b.servicePct}%` : ''}</div>
+                        <div className="v">{fmtMoney(r.service, cur)}</div>
+                      </div>
+                      <div className="stat">
+                        <div className="k">VAT {b.vatPct ? `${b.vatPct}%` : ''}</div>
+                        <div className="v">{fmtMoney(r.vat, cur)}</div>
+                      </div>
+                      {r.tip > 0.005 && (
+                        <div className="stat">
+                          <div className="k">💁 Tip</div>
+                          <div className="v">{fmtMoney(r.tip, cur)}</div>
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                  {r.warnings.map((w) => (
+                    <div key={w} className="banner">
+                      <span>⚠️</span>
+                      <span className="grow">{w}</span>
+                    </div>
+                  ))}
+                  <div className="list">
+                    {r.shares.map((s) => (
+                      <div key={s.personId} className="row">
+                        <Avatar name={s.name} />
+                        <div className="main">
+                          <div className="title">
+                            {s.name} {s.exempt ? '🎁' : ''}
+                          </div>
+                          <div className="sub">
+                            food {fmtMoney(s.food, cur)} · service {fmtMoney(s.service, cur)} · VAT {fmtMoney(s.vat, cur)}
+                            {s.tip > 0 && ` · tip ${fmtMoney(s.tip, cur)}`}
+                            {s.paysFor.length > 0 && ` · 🤝 pays for ${s.paysFor.join(', ')}`}
+                          </div>
+                        </div>
+                        <div className="end">
+                          <div className="amt">{s.paidBy ? '—' : fmtMoney(s.pay, cur)}</div>
+                          {s.paidBy ? (
+                            <div className="amt2">🤝 {s.paidBy} pays</div>
+                          ) : (
+                            s.paysFor.length > 0 && <div className="amt2">own {fmtMoney(s.own, cur)}</div>
+                          )}
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                  {r.roundingDiff !== 0 && (
+                    <div className="tiny muted mb">
+                      Rounding: shares add up to {fmtMoney(r.roundingDiff, cur, { sign: true })} versus the bill.
+                    </div>
+                  )}
+                  <PayersSection b={b} r={r} plan={plan} update={update} />
+                  <div className="btn-row">
+                    <button
+                      className="btn sky"
+                      onClick={async () => {
+                        const ok = await copyText(summaryText());
+                        toast(ok ? '📋 Copied, paste it in the group chat' : 'Could not copy');
+                      }}
+                    >
+                      📋 Copy summary
+                    </button>
+                    <button data-tour="bill-log" className="btn pink" onClick={() => setLogOpen(true)}>
+                      💸 Log my spending
+                    </button>
+                  </div>
+                  <button
+                    data-tour="bill-settled"
+                    className={`btn block mt ${b.settled ? '' : 'mint'}`}
+                    onClick={() => update({ settled: !b.settled })}
+                  >
+                    {b.settled ? '↩️ Reopen' : '✅ Mark as settled'}
+                  </button>
+                </>
+              ),
+            },
           ]}
         />
-        {b.mode === 'even' && (
-          <div className="tiny muted mt">
-            Food is shared equally by everyone. Items under “Only for some” (drinks…) are shared only by the people ticked.
-          </div>
-        )}
-
-        {b.mode === 'even' ? (
-          <>
-            <div className="section-title" data-tour="bill-shared">
-              🍜 Food for everyone
-            </div>
-            <div className="person-card">
-              {food.map((i) => (
-                <ItemLine key={i.id} item={i} currency={cur} onChange={setItem} onRemove={() => removeItem(i.id)} />
-              ))}
-              <div className="between">
-                <button
-                  className="btn sm ghost"
-                  onClick={() => update({ items: [...b.items, { id: uid(), name: '', price: 0, sharedBy: [], shared: false }] })}
-                >
-                  ＋ Add dish
-                </button>
-                <span className="tiny muted">
-                  {fmtMoney(foodTotal, cur)} ÷ {b.people.length} ={' '}
-                  {fmtMoney(b.people.length ? foodTotal / b.people.length : 0, cur)} each
-                </span>
-              </div>
-            </div>
-          </>
-        ) : (
-          <>
-            <div className="section-title" data-tour="bill-own">
-              🍜 Own orders
-            </div>
-            {tableItems.length > 0 && (
-              <div className="person-card">
-                <div className="bold">🍽️ For the whole table (shared by everyone)</div>
-                {tableItems.map((i) => (
-                  <ItemLine key={i.id} item={i} currency={cur} onChange={setItem} onRemove={() => removeItem(i.id)} />
-                ))}
-              </div>
-            )}
-          </>
-        )}
-        {b.mode === 'itemised' &&
-          b.people.map((p) => {
-            const own = b.items.filter((i) => !i.shared && i.sharedBy[0] === p.id);
-            return (
-              <div key={p.id} className="person-card">
-                <div className="hstack">
-                  <Avatar name={p.name} />
-                  <span className="bold grow">{p.name}</span>
-                  <span className="small muted">
-                    {fmtMoney(
-                      own.reduce((s, i) => s + (i.price || 0), 0),
-                      cur,
-                    )}
-                  </span>
-                </div>
-                {own.map((i) => (
-                  <ItemLine key={i.id} item={i} currency={cur} onChange={setItem} onRemove={() => removeItem(i.id)} />
-                ))}
-                <button
-                  className="btn sm ghost"
-                  onClick={() =>
-                    update({ items: [...b.items, { id: uid(), name: '', price: 0, sharedBy: [p.id], shared: false }] })
-                  }
-                >
-                  ＋ Add order
-                </button>
-              </div>
-            );
-          })}
-
-        <div className="section-title" data-tour="bill-shared-items">
-          {b.mode === 'even'
-            ? '🍻 Only for some (drinks…, split between the people ticked)'
-            : '🍻 Shared items (split between the people ticked)'}
-        </div>
-        {shared.map((i) => (
-          <div key={i.id} className="person-card">
-            <ItemLine item={i} currency={cur} onChange={setItem} onRemove={() => removeItem(i.id)} />
-            <div className="between mt">
-              <span className="tiny muted">
-                Shared by {i.sharedBy.length || 'everyone'} ·{' '}
-                {fmtMoney(i.sharedBy.length ? (i.price || 0) / i.sharedBy.length : 0, cur)} each
-              </span>
-              <span className="hstack">
-                <button className="btn sm ghost" onClick={() => setItem({ ...i, sharedBy: b.people.map((p) => p.id) })}>
-                  All
-                </button>
-                <button className="btn sm ghost" onClick={() => setItem({ ...i, sharedBy: [] })}>
-                  None
-                </button>
-              </span>
-            </div>
-            <div className="chips">
-              {b.people.map((p) => {
-                const on = i.sharedBy.includes(p.id);
-                return (
-                  <button
-                    key={p.id}
-                    className={`chip mint ${on ? 'on' : ''}`}
-                    onClick={() => setItem({ ...i, sharedBy: on ? i.sharedBy.filter((x) => x !== p.id) : [...i.sharedBy, p.id] })}
-                  >
-                    {on ? '✓ ' : ''}
-                    {p.name}
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        ))}
-        <button
-          className="btn block mb"
-          onClick={() =>
-            update({ items: [...b.items, { id: uid(), name: '', price: 0, sharedBy: b.people.map((p) => p.id), shared: true }] })
-          }
-        >
-          {b.mode === 'even' ? '＋ Item only some people had' : '＋ Shared item (drinks, dishes for the table…)'}
-        </button>
-
-        <div className="card">
-          <h2 data-tour="bill-charges">🧾 Service charge, VAT & tip</h2>
-          <div className="chips mb">
-            <button className="chip" onClick={() => update({ servicePct: 10, vatPct: 7, vatOnService: true })}>
-              10% + 7%
-            </button>
-            <button className="chip" onClick={() => update({ servicePct: 0, vatPct: 7 })}>
-              VAT 7% only
-            </button>
-            <button className="chip" onClick={() => update({ servicePct: 0, vatPct: 0 })}>
-              None
-            </button>
-          </div>
-          <div className="grid2">
-            <Field label="Service charge %">
-              <NumberInput value={b.servicePct} onChange={(v) => update({ servicePct: v })} />
-            </Field>
-            <Field label="VAT %">
-              <NumberInput value={b.vatPct} onChange={(v) => update({ vatPct: v })} />
-            </Field>
-          </div>
-          <ToggleRow
-            title="VAT on top of service charge"
-            desc="Usual in Thailand"
-            on={b.vatOnService}
-            onChange={(v) => update({ vatOnService: v })}
-          />
-          <ToggleRow title="Round to whole numbers" on={b.roundWhole} onChange={(v) => update({ roundWhole: v })} />
-          <div className="cat-group-name">💁 Tip</div>
-          <div className="chips mb">
-            {[0, 5, 10, 15, 20].map((t) => (
-              <button key={t} className={`chip ${(b.tipPct ?? 0) === t ? 'on' : ''}`} onClick={() => update({ tipPct: t })}>
-                {t === 0 ? 'No tip' : `${t}%`}
-              </button>
-            ))}
-          </div>
-          <Field label="Tip %">
-            <NumberInput value={b.tipPct ?? 0} onChange={(v) => update({ tipPct: Math.max(0, v) })} />
-          </Field>
-          {(b.tipPct ?? 0) > 0 && (
-            <ToggleRow
-              title="Tip on the whole bill"
-              desc={b.tipOnTotal ? 'Food + service charge + VAT' : 'Off: tip on the food only'}
-              on={!!b.tipOnTotal}
-              onChange={(v) => update({ tipOnTotal: v })}
-            />
-          )}
-          <div className="cat-group-name">Round up to pay easily</div>
-          <div className="chips mb">
-            {[0, 10, 20, 50, 100].map((n) => (
-              <button
-                key={n}
-                className={`chip ${(b.tipRoundTo ?? 0) === n ? 'on' : ''}`}
-                onClick={() => update({ tipRoundTo: n })}
-              >
-                {n === 0 ? 'Exact' : `to ${fmtMoney(n, cur, { dp: 0 })}`}
-              </button>
-            ))}
-          </div>
-          {(b.tipRoundTo ?? 0) > 0 && (
-            <Seg
-              value={b.tipRoundTotal ? 'total' : 'tip'}
-              onChange={(v) => update({ tipRoundTotal: v === 'total' })}
-              options={[
-                { v: 'tip', label: 'Round the tip' },
-                { v: 'total', label: 'Round the whole bill' },
-              ]}
-            />
-          )}
-          <div className="tip-callout mt">
-            <span>💁 Tip to leave</span>
-            <b>{fmtMoney(r.tip, cur)}</b>
-          </div>
-          <div className="tiny muted">
-            Tap a person above and turn on “Treat to service, VAT & tip” to have the others cover their share. The tip is shared
-            like the service charge.
-          </div>
-        </div>
-
-        <div className="hero" data-tour="bill-total">
-          <Sparkle k="bills" />
-          <div className="label">Total bill</div>
-          <div className="big">{fmtMoney(r.total, cur)}</div>
-          {/* service charge and VAT shown apart; the tip only when there is one (then two rows of two) */}
-          <div className={`stat-row ${r.tip > 0.005 ? 'four' : ''}`}>
-            <div className="stat">
-              <div className="k">Food</div>
-              <div className="v">{fmtMoney(r.subtotal, cur)}</div>
-            </div>
-            <div className="stat">
-              <div className="k">Service {b.servicePct ? `${b.servicePct}%` : ''}</div>
-              <div className="v">{fmtMoney(r.service, cur)}</div>
-            </div>
-            <div className="stat">
-              <div className="k">VAT {b.vatPct ? `${b.vatPct}%` : ''}</div>
-              <div className="v">{fmtMoney(r.vat, cur)}</div>
-            </div>
-            {r.tip > 0.005 && (
-              <div className="stat">
-                <div className="k">💁 Tip</div>
-                <div className="v">{fmtMoney(r.tip, cur)}</div>
-              </div>
-            )}
-          </div>
-        </div>
-        {r.warnings.map((w) => (
-          <div key={w} className="banner">
-            <span>⚠️</span>
-            <span className="grow">{w}</span>
-          </div>
-        ))}
-        <div className="list">
-          {r.shares.map((s) => (
-            <div key={s.personId} className="row">
-              <Avatar name={s.name} />
-              <div className="main">
-                <div className="title">
-                  {s.name} {s.exempt ? '🎁' : ''}
-                </div>
-                <div className="sub">
-                  food {fmtMoney(s.food, cur)} · service {fmtMoney(s.service, cur)} · VAT {fmtMoney(s.vat, cur)}
-                  {s.tip > 0 && ` · tip ${fmtMoney(s.tip, cur)}`}
-                  {s.paysFor.length > 0 && ` · 🤝 pays for ${s.paysFor.join(', ')}`}
-                </div>
-              </div>
-              <div className="end">
-                <div className="amt">{s.paidBy ? '—' : fmtMoney(s.pay, cur)}</div>
-                {s.paidBy ? (
-                  <div className="amt2">🤝 {s.paidBy} pays</div>
-                ) : (
-                  s.paysFor.length > 0 && <div className="amt2">own {fmtMoney(s.own, cur)}</div>
-                )}
-              </div>
-            </div>
-          ))}
-        </div>
-        {r.roundingDiff !== 0 && (
-          <div className="tiny muted mb">
-            Rounding: shares add up to {fmtMoney(r.roundingDiff, cur, { sign: true })} versus the bill.
-          </div>
-        )}
-
-        <PayersSection b={b} r={r} plan={plan} update={update} />
-
-        <div className="btn-row">
-          <button
-            className="btn sky"
-            onClick={async () => {
-              const ok = await copyText(summaryText());
-              toast(ok ? '📋 Copied, paste it in the group chat' : 'Could not copy');
-            }}
-          >
-            📋 Copy summary
-          </button>
-          <button data-tour="bill-log" className="btn pink" onClick={() => setLogOpen(true)}>
-            💸 Log my spending
-          </button>
-        </div>
-        <button
-          data-tour="bill-settled"
-          className={`btn block mt ${b.settled ? '' : 'mint'}`}
-          onClick={() => update({ settled: !b.settled })}
-        >
-          {b.settled ? '↩️ Reopen' : '✅ Mark as settled'}
-        </button>
       </div>
 
       <Sheet open={!!personEdit} onClose={() => setPersonEdit(null)} title="Person">

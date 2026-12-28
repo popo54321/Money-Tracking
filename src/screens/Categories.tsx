@@ -8,6 +8,8 @@ import { deleteCategoryGroup, renameCategoryGroup, reorderRows, saveGroupOrder, 
 import { moveItem, orderGroups } from '../domain/groups';
 import { fmtMoney } from '../domain/money';
 import { useApp, useData } from '../state/app';
+import { NewBox } from '../components/Panes';
+import { useLayoutState } from '../ui/layout';
 import { categoryEmoji, groupColour } from '../ui/emoji';
 import { ProfileSwitch } from './Home';
 import { CategoryEditor, LimitPeriodSeg } from '../components/CategoryEditor';
@@ -27,6 +29,8 @@ type GroupSheet = { kind: 'rename' | 'limit' | 'delete'; group: string } | null;
 export function Categories() {
   const { profile, currency, toast, removeWithUndo } = useApp();
   const data = useData();
+  const { layout, wide } = useLayoutState();
+  const isNew = layout === 'new';
   const [kind, setKind] = useState<CategoryKind>('expense');
   const [edit, setEdit] = useState<Category | null>(null);
   const [newGroup, setNewGroup] = useState('');
@@ -47,7 +51,7 @@ export function Categories() {
   );
   const foldId = (g: string) => `${kind}:${g}`;
   const toggleFold = (g: string) => {
-    const next = { ...folded, [foldId(g)]: !folded[foldId(g)] };
+    const next = { ...folded, [foldId(g)]: !(folded[foldId(g)] ?? (isNew && !wide && groups.indexOf(g) > 0)) };
     setFolded(next);
     try {
       localStorage.setItem(FOLD_KEY, JSON.stringify(next));
@@ -106,79 +110,89 @@ export function Categories() {
           Tap a group name to fold it. ▲ ▼ moves the whole group. ⋯ renames or deletes it
           {kind === 'expense' ? ', or sets a limit (each month, quarter or year)' : ''}.
         </div>
-        {groups.map((g, gi) => {
-          const items = list.filter((c) => c.group === g);
-          const isFolded = !!folded[foldId(g)];
-          const gLimit = kind === 'expense' ? profile.groupLimits?.[g] : undefined;
-          return (
-            <div key={g}>
-              <div className="section-title">
-                <button
-                  className="fold-head"
-                  aria-expanded={!isFolded}
-                  onClick={() => toggleFold(g)}
-                  {...holdProps(() => setMenu(g))}
-                >
-                  <span className="fold-arrow">{isFolded ? '▸' : '▾'}</span> {g}
-                  <span className="tiny muted">
-                    {' '}
-                    {items.length}
-                    {gLimit ? ` · 🎯 ${fmtMoney(gLimit, currency, { compact: true })}` : ''}
-                  </span>
-                </button>
-                <span className="grow" />
-                <button className="btn sm ghost" aria-label={`Move ${g} up`} disabled={gi === 0} onClick={() => moveGroup(g, -1)}>
-                  ▲
-                </button>
-                <button
-                  className="btn sm ghost"
-                  aria-label={`Move ${g} down`}
-                  disabled={gi === groups.length - 1}
-                  onClick={() => moveGroup(g, 1)}
-                >
-                  ▼
-                </button>
-                <button className="btn sm ghost" aria-label={`More for ${g}`} onClick={() => setMenu(g)}>
-                  ⋯
-                </button>
-                <button className="btn sm ghost" aria-label={`Add a category to ${g}`} onClick={() => setEdit(newCategory(g))}>
-                  ＋
-                </button>
-              </div>
-              {!isFolded && items.length > 0 && (
-                <div className="list">
-                  {items.map((c, ci) => (
-                    <div key={c.id} className="row" style={{ opacity: c.archived ? 0.5 : 1 }}>
-                      <div className={`bubble ${kind === 'income' ? 'mint' : groupColour(g)}`}>{categoryEmoji(c)}</div>
-                      <button
-                        className="main"
-                        style={{ border: 'none', background: 'none', textAlign: 'left', padding: 0 }}
-                        onClick={() => setEdit(c)}
-                      >
-                        <div className="title">{c.name}</div>
-                        <div className="sub">
-                          {c.archived ? 'hidden' : 'tap to edit'}
-                          {c.limit ? ` · 🎯 ${fmtMoney(c.limit, currency, { compact: true })} a ${c.limitPeriod ?? 'month'}` : ''}
-                        </div>
-                      </button>
-                      <button className="btn sm ghost" aria-label="Move up" disabled={ci === 0} onClick={() => move(c, -1)}>
-                        ▲
-                      </button>
-                      <button
-                        className="btn sm ghost"
-                        aria-label="Move down"
-                        disabled={ci === items.length - 1}
-                        onClick={() => move(c, 1)}
-                      >
-                        ▼
-                      </button>
-                    </div>
-                  ))}
+        <NewBox className="col-grid">
+          {groups.map((g, gi) => {
+            const items = list.filter((c) => c.group === g);
+            // new arrangement: on a phone only the first group starts open
+            const isFolded = folded[foldId(g)] ?? (isNew && !wide && gi > 0);
+            const gLimit = kind === 'expense' ? profile.groupLimits?.[g] : undefined;
+            return (
+              <div key={g}>
+                <div className="section-title">
+                  <button
+                    className="fold-head"
+                    aria-expanded={!isFolded}
+                    onClick={() => toggleFold(g)}
+                    {...holdProps(() => setMenu(g))}
+                  >
+                    <span className="fold-arrow">{isFolded ? '▸' : '▾'}</span> {g}
+                    <span className="tiny muted">
+                      {' '}
+                      {items.length}
+                      {gLimit ? ` · 🎯 ${fmtMoney(gLimit, currency, { compact: true })}` : ''}
+                    </span>
+                  </button>
+                  <span className="grow" />
+                  <button
+                    className="btn sm ghost"
+                    aria-label={`Move ${g} up`}
+                    disabled={gi === 0}
+                    onClick={() => moveGroup(g, -1)}
+                  >
+                    ▲
+                  </button>
+                  <button
+                    className="btn sm ghost"
+                    aria-label={`Move ${g} down`}
+                    disabled={gi === groups.length - 1}
+                    onClick={() => moveGroup(g, 1)}
+                  >
+                    ▼
+                  </button>
+                  <button className="btn sm ghost" aria-label={`More for ${g}`} onClick={() => setMenu(g)}>
+                    ⋯
+                  </button>
+                  <button className="btn sm ghost" aria-label={`Add a category to ${g}`} onClick={() => setEdit(newCategory(g))}>
+                    ＋
+                  </button>
                 </div>
-              )}
-            </div>
-          );
-        })}
+                {!isFolded && items.length > 0 && (
+                  <div className="list">
+                    {items.map((c, ci) => (
+                      <div key={c.id} className="row" style={{ opacity: c.archived ? 0.5 : 1 }}>
+                        <div className={`bubble ${kind === 'income' ? 'mint' : groupColour(g)}`}>{categoryEmoji(c)}</div>
+                        <button
+                          className="main"
+                          style={{ border: 'none', background: 'none', textAlign: 'left', padding: 0 }}
+                          onClick={() => setEdit(c)}
+                        >
+                          <div className="title">{c.name}</div>
+                          <div className="sub">
+                            {c.archived ? 'hidden' : 'tap to edit'}
+                            {c.limit
+                              ? ` · 🎯 ${fmtMoney(c.limit, currency, { compact: true })} a ${c.limitPeriod ?? 'month'}`
+                              : ''}
+                          </div>
+                        </button>
+                        <button className="btn sm ghost" aria-label="Move up" disabled={ci === 0} onClick={() => move(c, -1)}>
+                          ▲
+                        </button>
+                        <button
+                          className="btn sm ghost"
+                          aria-label="Move down"
+                          disabled={ci === items.length - 1}
+                          onClick={() => move(c, 1)}
+                        >
+                          ▼
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            );
+          })}
+        </NewBox>
         <div className="hstack mt">
           <input
             placeholder={kind === 'income' ? 'New income group' : 'New spending group'}

@@ -6,6 +6,7 @@ import { useApp, type Route } from '../state/app';
 import { onViewChange } from '../db/db';
 import { closeDemo, isDemo, openDemo } from '../services/demo';
 import { isNative, openExternal } from '../services/platform';
+import { revealPane } from './Panes';
 import { canInstallNow, installNow } from '../services/press';
 
 type Tab = 'home' | 'accounts' | 'summary' | 'more';
@@ -89,7 +90,13 @@ const SECTIONS: Section[] = [
         at: { name: 'account', id: 'd-bank' },
         target: '[data-tour="acct-hero"]',
         title: 'Inside an account',
-        text: 'Balance, what’s set aside for bills and targets, and what’s Free. Its entries are listed below.',
+        text: 'Balance, what’s set aside for bills and targets, and what’s Free. Its entries are under Entries.',
+      },
+      {
+        at: { name: 'account', id: 'd-bank' },
+        target: '.ptabs',
+        title: 'Tabs on long pages',
+        text: 'Long pages are split into parts: tap a name to see that part. The app opens on the one you used last. On a computer the parts sit side by side.',
       },
       {
         at: { name: 'account', id: 'd-bank' },
@@ -690,6 +697,8 @@ export function Tour() {
           tabbed = true;
         }
       }
+      // the target may be on another tab of the page
+      if (!step.calc) revealPane(step.target);
       const hit = locate(step);
       if (hit) {
         hit.el.scrollIntoView({ block: 'center', behavior: 'instant' as ScrollBehavior });

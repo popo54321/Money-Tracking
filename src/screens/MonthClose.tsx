@@ -7,6 +7,8 @@ import { IncomeSpendingChart, NetWorthChart } from '../components/Charts';
 import { entriesCsv, shareEntriesCsv, shareMonthXlsx } from '../services/export';
 import { copyText } from '../services/platform';
 import { useApp, useData } from '../state/app';
+import { Panes, type Pane } from '../components/Panes';
+import { useLayoutState } from '../ui/layout';
 import { categoryEmoji, groupEmoji } from '../ui/emoji';
 import { holdProps } from '../components/hold';
 import { CategoryEditor } from '../components/CategoryEditor';
@@ -94,14 +96,16 @@ export function MonthClose() {
       alive = false;
     };
   }, [month, data, currency, rates, profile]);
+  const isNew = useLayoutState().layout === 'new';
+  const chartsShown = chartsOpen || isNew;
   useEffect(() => {
-    if (!chartsOpen) return;
+    if (!chartsShown) return;
     let alive = true;
     buildTrend(month, 12, data.accounts, data.categories, data.txs, currency, rates, today).then((x) => alive && setTrend(x));
     return () => {
       alive = false;
     };
-  }, [chartsOpen, month, data, currency, rates, today]);
+  }, [chartsShown, month, data, currency, rates, today]);
   const isNow = month === monthKey(today);
 
   const monthTxs = data.txs.filter((t) => t.date >= monthStart(month) && t.date <= monthEnd(month));
@@ -109,6 +113,36 @@ export function MonthClose() {
   const inTotal = d?.summary.income.total ?? 0;
   const outTotal = d?.summary.expense.total ?? 0;
 
+  const charts = (
+    <>
+      {!isNew && (
+        <div className="section-title">
+          <button className="fold-head" aria-expanded={chartsOpen} onClick={toggleCharts}>
+            <span className="fold-arrow">{chartsOpen ? '▾' : '▸'}</span> 📈 Charts
+          </button>
+        </div>
+      )}
+      {chartsShown && (
+        <div className="card">
+          {!trend ? (
+            <div className="tiny muted">Loading…</div>
+          ) : (
+            <>
+              <h2>Income and spending · last 6 months</h2>
+              <IncomeSpendingChart key={`b${month}`} data={trend.slice(-6)} currency={currency} />
+              <h2 className="mt">Net worth · last 12 months</h2>
+              <NetWorthChart
+                key={`l${month}`}
+                data={trend.map((t) => ({ month: t.month, value: t.netWorth }))}
+                currency={currency}
+              />
+              <div className="tiny muted mt">Tap a month to see its numbers.</div>
+            </>
+          )}
+        </div>
+      )}
+    </>
+  );
   return (
     <>
       <Topbar title="Month close 📋" />
@@ -131,30 +165,7 @@ export function MonthClose() {
             ›
           </button>
         </div>
-        <div className="section-title">
-          <button className="fold-head" aria-expanded={chartsOpen} onClick={toggleCharts}>
-            <span className="fold-arrow">{chartsOpen ? '▾' : '▸'}</span> 📈 Charts
-          </button>
-        </div>
-        {chartsOpen && (
-          <div className="card">
-            {!trend ? (
-              <div className="tiny muted">Loading…</div>
-            ) : (
-              <>
-                <h2>Income and spending · last 6 months</h2>
-                <IncomeSpendingChart key={`b${month}`} data={trend.slice(-6)} currency={currency} />
-                <h2 className="mt">Net worth · last 12 months</h2>
-                <NetWorthChart
-                  key={`l${month}`}
-                  data={trend.map((t) => ({ month: t.month, value: t.netWorth }))}
-                  currency={currency}
-                />
-                <div className="tiny muted mt">Tap a month to see its numbers.</div>
-              </>
-            )}
-          </div>
-        )}
+        {!isNew && charts}
 
         <div className="banner sky">
           <span>💡</span>
@@ -168,124 +179,158 @@ export function MonthClose() {
           <div className="empty">Loading…</div>
         ) : (
           <>
-            <div className="card">
-              <h2>💰 Income</h2>
-              {d.summary.income.cats.map((c) => (
-                <CopyRow
-                  key={c.category?.id ?? 'x'}
-                  emoji={categoryEmoji(c.category)}
-                  label={c.name}
-                  value={c.total}
-                  dp={dp}
-                  onHold={c.category ? () => setEditing(c.category) : undefined}
-                  share={inTotal > 0 && c.total ? c.total / inTotal : null}
-                  tone="in"
-                />
-              ))}
-              <CopyRow label="Total Income" value={d.summary.income.total} dp={dp} cls="total" />
-            </div>
-
-            <div className="card">
-              <h2>💸 Spending</h2>
-              {d.summary.expense.groups.map((g) => (
-                <div key={g.group}>
-                  <div className="cat-group-name between">
-                    <span>
-                      {groupEmoji(g.group)} {g.group}
-                    </span>
-                    {outTotal > 0 && g.total > 0 && <span>{pct(g.total / outTotal)} of spending</span>}
-                  </div>
-                  {g.cats.map((c) => (
-                    <CopyRow
-                      key={c.category?.id ?? 'x'}
-                      emoji={categoryEmoji(c.category)}
-                      label={c.name}
-                      value={c.total}
-                      dp={dp}
-                      cls="sub"
-                      onHold={c.category ? () => setEditing(c.category) : undefined}
-                      share={outTotal > 0 && c.total ? c.total / outTotal : null}
-                    />
-                  ))}
-                  <CopyRow label={`Total ${g.group}`} value={g.total} dp={dp} cls="total" />
-                </div>
-              ))}
-              <CopyRow
-                label="Total Expenses"
-                value={d.summary.expense.total}
-                dp={dp}
-                cls="total"
-                share={inTotal > 0 ? outTotal / inTotal : null}
-                shareOf="of income"
-              />
-              <CopyRow
-                label="Left over (Surplus)"
-                value={d.summary.surplus}
-                dp={dp}
-                cls="total"
-                share={inTotal > 0 && d.summary.surplus > 0 ? d.summary.surplus / inTotal : null}
-                shareOf="kept"
-                tone="in"
-              />
-              <div className="tiny muted mt">
-                % next to each category is its share of all spending (or of all income above). Tap a row to copy just the number.
-              </div>
-            </div>
-
-            <div className="card">
-              <h2>🏦 Month-end balances</h2>
-              <div className="tiny muted mb">
-                Values in {currency} on {fmtDate(monthEnd(month))}. Other currencies use the rates saved closest to that date.
-              </div>
-              {d.groups.map((g) => (
-                <div key={g.group}>
-                  <div className="cat-group-name">{g.group}</div>
-                  {g.rows.map((r) => (
-                    <CopyRow
-                      key={`${r.account.id}:${r.wallet ?? ''}`}
-                      label={
-                        (r.wallet ?? r.account.currency) !== currency && r.balance !== null
-                          ? `${r.account.name} (${fmtMoney(r.balance, r.wallet ?? r.account.currency)})`
-                          : r.account.name
-                      }
-                      value={r.value}
-                      dp={dp}
-                      cls="sub"
-                      onHold={() => go({ name: 'accountEdit', id: r.account.id })}
-                    />
-                  ))}
-                  <CopyRow label={`Total ${g.group}`} value={g.total} dp={dp} cls="total" />
-                </div>
-              ))}
-              <CopyRow label="Net worth" value={d.netWorth} dp={dp} cls="total" />
-            </div>
-
-            {(d.btc.perAccount.length > 0 || d.gold.perAccount.length > 0) && (
-              <div className="card">
-                <h2>🪙 Wealth preserve (BTC Growth sheet)</h2>
-                {d.btc.perAccount.map((b) => (
-                  <CopyRow key={b.name} label={b.name} value={b.amount} dp={8} cls="sub" />
-                ))}
-                <CopyRow label="Bitcoin amount" value={d.btc.amount} dp={8} cls="total" />
-                <CopyRow
-                  label={`BTC price at month end (THB)${d.btc.priceDate ? ` · ${fmtDate(d.btc.priceDate, false)}` : ''}`}
-                  value={d.btc.price ?? null}
-                  dp={2}
-                />
-                <CopyRow label="BTC value (THB)" value={d.btc.value ?? null} dp={2} />
-                {d.gold.perAccount.length > 0 && (
-                  <>
-                    <div className="cat-group-name">🥇 Gold (ทอง)</div>
-                    {d.gold.perAccount.map((b) => (
-                      <CopyRow key={b.name} label={`${b.name} (บาท)`} value={b.amount} dp={4} cls="sub" />
-                    ))}
-                    <CopyRow label="ทองบาทละ at month end" value={d.gold.price ?? null} dp={2} />
-                    <CopyRow label="Gold value (THB)" value={d.gold.value ?? null} dp={2} />
-                  </>
-                )}
-              </div>
-            )}
-
+            <Panes
+              id="monthClose"
+              order={['in', 'out', 'balances', 'charts']}
+              panes={[
+                {
+                  id: 'in',
+                  label: 'Income',
+                  col: 2,
+                  body: (
+                    <>
+                      {' '}
+                      <div className="card">
+                        <h2>💰 Income</h2>
+                        {d.summary.income.cats.map((c) => (
+                          <CopyRow
+                            key={c.category?.id ?? 'x'}
+                            emoji={categoryEmoji(c.category)}
+                            label={c.name}
+                            value={c.total}
+                            dp={dp}
+                            onHold={c.category ? () => setEditing(c.category) : undefined}
+                            share={inTotal > 0 && c.total ? c.total / inTotal : null}
+                            tone="in"
+                          />
+                        ))}
+                        <CopyRow label="Total Income" value={d.summary.income.total} dp={dp} cls="total" />
+                      </div>
+                    </>
+                  ),
+                },
+                {
+                  id: 'out',
+                  label: 'Spending',
+                  body: (
+                    <>
+                      {' '}
+                      <div className="card">
+                        <h2>💸 Spending</h2>
+                        {d.summary.expense.groups.map((g) => (
+                          <div key={g.group}>
+                            <div className="cat-group-name between">
+                              <span>
+                                {groupEmoji(g.group)} {g.group}
+                              </span>
+                              {outTotal > 0 && g.total > 0 && <span>{pct(g.total / outTotal)} of spending</span>}
+                            </div>
+                            {g.cats.map((c) => (
+                              <CopyRow
+                                key={c.category?.id ?? 'x'}
+                                emoji={categoryEmoji(c.category)}
+                                label={c.name}
+                                value={c.total}
+                                dp={dp}
+                                cls="sub"
+                                onHold={c.category ? () => setEditing(c.category) : undefined}
+                                share={outTotal > 0 && c.total ? c.total / outTotal : null}
+                              />
+                            ))}
+                            <CopyRow label={`Total ${g.group}`} value={g.total} dp={dp} cls="total" />
+                          </div>
+                        ))}
+                        <CopyRow
+                          label="Total Expenses"
+                          value={d.summary.expense.total}
+                          dp={dp}
+                          cls="total"
+                          share={inTotal > 0 ? outTotal / inTotal : null}
+                          shareOf="of income"
+                        />
+                        <CopyRow
+                          label="Left over (Surplus)"
+                          value={d.summary.surplus}
+                          dp={dp}
+                          cls="total"
+                          share={inTotal > 0 && d.summary.surplus > 0 ? d.summary.surplus / inTotal : null}
+                          shareOf="kept"
+                          tone="in"
+                        />
+                        <div className="tiny muted mt">
+                          % next to each category is its share of all spending (or of all income above). Tap a row to copy just
+                          the number.
+                        </div>
+                      </div>
+                    </>
+                  ),
+                },
+                {
+                  id: 'balances',
+                  label: 'Balances',
+                  col: 2,
+                  body: (
+                    <>
+                      {' '}
+                      <div className="card">
+                        <h2>🏦 Month-end balances</h2>
+                        <div className="tiny muted mb">
+                          Values in {currency} on {fmtDate(monthEnd(month))}. Other currencies use the rates saved closest to that
+                          date.
+                        </div>
+                        {d.groups.map((g) => (
+                          <div key={g.group}>
+                            <div className="cat-group-name">{g.group}</div>
+                            {g.rows.map((r) => (
+                              <CopyRow
+                                key={`${r.account.id}:${r.wallet ?? ''}`}
+                                label={
+                                  (r.wallet ?? r.account.currency) !== currency && r.balance !== null
+                                    ? `${r.account.name} (${fmtMoney(r.balance, r.wallet ?? r.account.currency)})`
+                                    : r.account.name
+                                }
+                                value={r.value}
+                                dp={dp}
+                                cls="sub"
+                                onHold={() => go({ name: 'accountEdit', id: r.account.id })}
+                              />
+                            ))}
+                            <CopyRow label={`Total ${g.group}`} value={g.total} dp={dp} cls="total" />
+                          </div>
+                        ))}
+                        <CopyRow label="Net worth" value={d.netWorth} dp={dp} cls="total" />
+                      </div>
+                      {(d.btc.perAccount.length > 0 || d.gold.perAccount.length > 0) && (
+                        <div className="card">
+                          <h2>🪙 Wealth preserve (BTC Growth sheet)</h2>
+                          {d.btc.perAccount.map((b) => (
+                            <CopyRow key={b.name} label={b.name} value={b.amount} dp={8} cls="sub" />
+                          ))}
+                          <CopyRow label="Bitcoin amount" value={d.btc.amount} dp={8} cls="total" />
+                          <CopyRow
+                            label={`BTC price at month end (THB)${d.btc.priceDate ? ` · ${fmtDate(d.btc.priceDate, false)}` : ''}`}
+                            value={d.btc.price ?? null}
+                            dp={2}
+                          />
+                          <CopyRow label="BTC value (THB)" value={d.btc.value ?? null} dp={2} />
+                          {d.gold.perAccount.length > 0 && (
+                            <>
+                              <div className="cat-group-name">🥇 Gold (ทอง)</div>
+                              {d.gold.perAccount.map((b) => (
+                                <CopyRow key={b.name} label={`${b.name} (บาท)`} value={b.amount} dp={4} cls="sub" />
+                              ))}
+                              <CopyRow label="ทองบาทละ at month end" value={d.gold.price ?? null} dp={2} />
+                              <CopyRow label="Gold value (THB)" value={d.gold.value ?? null} dp={2} />
+                            </>
+                          )}
+                        </div>
+                      )}
+                    </>
+                  ),
+                },
+                ...(isNew ? [{ id: 'charts', label: 'Charts', col: 2, body: charts } satisfies Pane] : []),
+              ]}
+            />
             <div className="btn-row">
               <button
                 className="btn mint"

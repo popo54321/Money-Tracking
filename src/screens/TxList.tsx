@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { Topbar } from '../components/ui';
 import { ScheduledList, TxGroups } from '../components/TxRow';
+import { Panes } from '../components/Panes';
+import { useLayoutState } from '../ui/layout';
 import { fmtDate, relativeDays } from '../domain/dates';
 import { plannedItems } from '../domain/limits';
 import { fmtMoney } from '../domain/money';
@@ -14,6 +16,7 @@ export function TxList({ route }: { route: R }) {
   const { today, currency, rates, go } = useApp();
   const [q, setQ] = useState('');
   const [limit, setLimit] = useState(150);
+  const isNew = useLayoutState().layout === 'new';
   const query = q.trim().toLowerCase();
   const list = data.txs.filter((t) => {
     if (route.categoryId !== undefined && (t.categoryId ?? '') !== route.categoryId) return false;
@@ -85,9 +88,25 @@ export function TxList({ route }: { route: R }) {
             </div>
           </div>
         )}
-        {!query && !route.categoryId && !route.from && <ScheduledList accountId={route.accountId} days={62} />}
-        <TxGroups txs={list} limit={limit} />
-        {list.length > limit && (
+        {!query && !route.categoryId && !route.from ? (
+          <Panes
+            id="entries"
+            order={['done', 'coming']}
+            panes={[
+              {
+                id: 'coming',
+                label: 'Coming up',
+                col: 2,
+                empty: 'Nothing planned in the next two months.',
+                body: <ScheduledList accountId={route.accountId} days={62} />,
+              },
+              { id: 'done', label: 'Entries', body: <TxGroups txs={list} limit={isNew ? undefined : limit} /> },
+            ]}
+          />
+        ) : (
+          <TxGroups key={query ? 'q' : 'all'} txs={list} limit={isNew ? undefined : limit} startDays={query ? 30 : 7} />
+        )}
+        {!isNew && list.length > limit && (
           <button className="btn block" onClick={() => setLimit(limit + 300)}>
             Show more
           </button>

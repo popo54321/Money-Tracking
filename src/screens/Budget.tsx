@@ -24,6 +24,7 @@ import { pickBinaryFile } from '../services/platform';
 import { holdProps } from '../components/hold';
 import { QuickActions } from '../components/QuickActions';
 import { useApp, useData } from '../state/app';
+import { Panes } from '../components/Panes';
 
 function RowsEditor({
   rows,
@@ -395,204 +396,253 @@ export function Budget() {
           )}
         </div>
 
-        <Field label="Monthly income (take-home)">
-          <AmountField value={plan.monthlyIncome} onChange={(v) => update({ ...plan, monthlyIncome: v })} currency={cur} />
-        </Field>
-
-        <div className="card">
-          <h2 data-tour="budget-lines">💗 Where the money goes</h2>
-          <table className="t">
-            <thead>
-              <tr>
-                <th>Category</th>
-                <th>Amount</th>
-                <th>%</th>
-              </tr>
-            </thead>
-            <tbody>
-              {totals.lines.map((l) => (
-                <tr key={l.categoryId}>
-                  <td>
-                    {edit ? (
-                      <div className="hstack">
-                        <input
-                          className="inline-input"
-                          value={l.name}
-                          onChange={(e) =>
-                            update({
-                              ...plan,
-                              categories: plan.categories.map((c) =>
-                                c.id === l.categoryId ? { ...c, name: e.target.value } : c,
-                              ),
-                            })
-                          }
-                        />
-                        <button
-                          className="btn sm ghost"
-                          aria-label="Remove"
-                          onClick={() => update({ ...plan, categories: plan.categories.filter((c) => c.id !== l.categoryId) })}
-                        >
-                          ✕
-                        </button>
-                      </div>
-                    ) : (
-                      l.name
-                    )}
-                  </td>
-                  <td style={{ width: 130 }}>
+        <Panes
+          id="budget"
+          panes={[
+            {
+              id: 'plan',
+              label: 'Plan',
+              body: (
+                <>
+                  {' '}
+                  <Field label="Monthly income (take-home)">
                     <AmountField
-                      value={l.amount}
+                      value={plan.monthlyIncome}
+                      onChange={(v) => update({ ...plan, monthlyIncome: v })}
                       currency={cur}
-                      title={l.name}
-                      onChange={(v) =>
-                        update({
-                          ...plan,
-                          amounts: { ...plan.amounts, [phase.id]: { ...(plan.amounts[phase.id] ?? {}), [l.categoryId]: v } },
-                        })
-                      }
                     />
-                  </td>
-                  <td className="small">{Math.round(l.pct * 1000) / 10}%</td>
-                </tr>
-              ))}
-              <tr className="total">
-                <td>Total</td>
-                <td>{fmtMoney(totals.total, cur, { compact: true })}</td>
-                <td>{Math.round(totals.pctOfIncome * 1000) / 10}%</td>
-              </tr>
-            </tbody>
-          </table>
-          {edit && (
-            <button
-              className="btn sm mt"
-              onClick={() => update({ ...plan, categories: [...plan.categories, { id: uid(), name: 'New line' }] })}
-            >
-              ＋ Budget line
-            </button>
-          )}
-        </div>
-
-        <div className="card" data-tour="budget-transfers">
-          <h2>🔄 Monthly transfers {isActive ? `· ${month}` : ''}</h2>
-          {isActive && <div className="tiny muted mb">Tick each one as you do it. The ticks reset every month.</div>}
-          {plan.transfers.map((t) => {
-            const amt = transferAmount(plan, t, phase.id);
-            const ticked = done.includes(t.id);
-            return (
-              <div key={t.id} className="item-line">
-                {isActive && <input type="checkbox" checked={ticked} onChange={() => toggleDone(t.id)} aria-label="Done" />}
-                <button
-                  className="grow"
-                  style={{ border: 'none', background: 'none', textAlign: 'left', padding: 0 }}
-                  onClick={() => setTEdit(t)}
-                  {...holdProps(() => setQuickT(t))}
-                >
-                  <div className="bold small" style={{ textDecoration: ticked ? 'line-through' : 'none' }}>
-                    {t.fromLabel} → {t.toLabel}
+                  </Field>
+                  <div className="card">
+                    <h2 data-tour="budget-lines">💗 Where the money goes</h2>
+                    <table className="t">
+                      <thead>
+                        <tr>
+                          <th>Category</th>
+                          <th>Amount</th>
+                          <th>%</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {totals.lines.map((l) => (
+                          <tr key={l.categoryId}>
+                            <td>
+                              {edit ? (
+                                <div className="hstack">
+                                  <input
+                                    className="inline-input"
+                                    value={l.name}
+                                    onChange={(e) =>
+                                      update({
+                                        ...plan,
+                                        categories: plan.categories.map((c) =>
+                                          c.id === l.categoryId ? { ...c, name: e.target.value } : c,
+                                        ),
+                                      })
+                                    }
+                                  />
+                                  <button
+                                    className="btn sm ghost"
+                                    aria-label="Remove"
+                                    onClick={() =>
+                                      update({ ...plan, categories: plan.categories.filter((c) => c.id !== l.categoryId) })
+                                    }
+                                  >
+                                    ✕
+                                  </button>
+                                </div>
+                              ) : (
+                                l.name
+                              )}
+                            </td>
+                            <td style={{ width: 130 }}>
+                              <AmountField
+                                value={l.amount}
+                                currency={cur}
+                                title={l.name}
+                                onChange={(v) =>
+                                  update({
+                                    ...plan,
+                                    amounts: {
+                                      ...plan.amounts,
+                                      [phase.id]: { ...(plan.amounts[phase.id] ?? {}), [l.categoryId]: v },
+                                    },
+                                  })
+                                }
+                              />
+                            </td>
+                            <td className="small">{Math.round(l.pct * 1000) / 10}%</td>
+                          </tr>
+                        ))}
+                        <tr className="total">
+                          <td>Total</td>
+                          <td>{fmtMoney(totals.total, cur, { compact: true })}</td>
+                          <td>{Math.round(totals.pctOfIncome * 1000) / 10}%</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                    {edit && (
+                      <button
+                        className="btn sm mt"
+                        onClick={() => update({ ...plan, categories: [...plan.categories, { id: uid(), name: 'New line' }] })}
+                      >
+                        ＋ Budget line
+                      </button>
+                    )}
                   </div>
-                  <div className="tiny muted">
-                    {t.categoryIds?.length
-                      ? plan.categories
-                          .filter((c) => t.categoryIds!.includes(c.id))
-                          .map((c) => c.name)
-                          .join(' + ')
-                      : (t.note ?? 'Typed amount')}
-                    {t.fromAccountId && t.toAccountId ? ' · 🔗 accounts linked' : ''}
-                    {recorded.includes(t.id) ? ' · ✅ Recorded' : ''}
+                </>
+              ),
+            },
+            {
+              id: 'transfers',
+              label: 'Transfers',
+              col: 2,
+              body: (
+                <>
+                  {' '}
+                  <div className="card" data-tour="budget-transfers">
+                    <h2>🔄 Monthly transfers {isActive ? `· ${month}` : ''}</h2>
+                    {isActive && <div className="tiny muted mb">Tick each one as you do it. The ticks reset every month.</div>}
+                    {plan.transfers.map((t) => {
+                      const amt = transferAmount(plan, t, phase.id);
+                      const ticked = done.includes(t.id);
+                      return (
+                        <div key={t.id} className="item-line">
+                          {isActive && (
+                            <input type="checkbox" checked={ticked} onChange={() => toggleDone(t.id)} aria-label="Done" />
+                          )}
+                          <button
+                            className="grow"
+                            style={{ border: 'none', background: 'none', textAlign: 'left', padding: 0 }}
+                            onClick={() => setTEdit(t)}
+                            {...holdProps(() => setQuickT(t))}
+                          >
+                            <div className="bold small" style={{ textDecoration: ticked ? 'line-through' : 'none' }}>
+                              {t.fromLabel} → {t.toLabel}
+                            </div>
+                            <div className="tiny muted">
+                              {t.categoryIds?.length
+                                ? plan.categories
+                                    .filter((c) => t.categoryIds!.includes(c.id))
+                                    .map((c) => c.name)
+                                    .join(' + ')
+                                : (t.note ?? 'Typed amount')}
+                              {t.fromAccountId && t.toAccountId ? ' · 🔗 accounts linked' : ''}
+                              {recorded.includes(t.id) ? ' · ✅ Recorded' : ''}
+                            </div>
+                          </button>
+                          <span className="bold small nowrap">
+                            {amt ? fmtMoney(amt, cur, { compact: true }) : t.note ? '—' : fmtMoney(0, cur)}
+                          </span>
+                        </div>
+                      );
+                    })}
+                    <div className="btn-row mt">
+                      <button
+                        className="btn sm"
+                        onClick={() => {
+                          const t: BudgetTransfer = { id: uid(), fromLabel: 'From', toLabel: 'To', amounts: {} };
+                          update({ ...plan, transfers: [...plan.transfers, t] });
+                          setTEdit(t);
+                        }}
+                      >
+                        ＋ Transfer
+                      </button>
+                      {isActive && (
+                        <button className="btn sm mint" onClick={recordTicked}>
+                          ✅ Record ticked
+                        </button>
+                      )}
+                    </div>
                   </div>
-                </button>
-                <span className="bold small nowrap">
-                  {amt ? fmtMoney(amt, cur, { compact: true }) : t.note ? '—' : fmtMoney(0, cur)}
-                </span>
-              </div>
-            );
-          })}
-          <div className="btn-row mt">
-            <button
-              className="btn sm"
-              onClick={() => {
-                const t: BudgetTransfer = { id: uid(), fromLabel: 'From', toLabel: 'To', amounts: {} };
-                update({ ...plan, transfers: [...plan.transfers, t] });
-                setTEdit(t);
-              }}
-            >
-              ＋ Transfer
-            </button>
-            {isActive && (
-              <button className="btn sm mint" onClick={recordTicked}>
-                ✅ Record ticked
-              </button>
-            )}
-          </div>
-        </div>
-
-        <div className="card">
-          <h2 data-tour="budget-bonus">🎁 Bonus split</h2>
-          <Field label="Bonus income">
-            <AmountField
-              value={plan.bonus.income}
-              onChange={(v) => update({ ...plan, bonus: { ...plan.bonus, income: v } })}
-              currency={cur}
-            />
-          </Field>
-          <RowsEditor
-            rows={plan.bonus.rows}
-            base={plan.bonus.income}
-            currency={cur}
-            onChange={(rows) => update({ ...plan, bonus: { ...plan.bonus, rows } })}
-          />
-        </div>
-
-        <div className="card">
-          <h2 data-tour="budget-leftover">🍀 Leftover money rule</h2>
-          <Field label="Leftover each month">
-            <AmountField
-              value={plan.surplus.amount}
-              onChange={(v) => update({ ...plan, surplus: { ...plan.surplus, amount: v } })}
-              currency={cur}
-            />
-          </Field>
-          <div className="grid2">
-            <Field label="Watch account">
-              <AccountPickerButton
-                accounts={data.accounts}
-                value={plan.surplus.ruleAccountId}
-                onChange={(v) => update({ ...plan, surplus: { ...plan.surplus, ruleAccountId: v } })}
-                placeholder="e.g. Emergency"
-              />
-            </Field>
-            <Field label="Covered at">
-              <AmountField
-                value={plan.surplus.threshold}
-                onChange={(v) => update({ ...plan, surplus: { ...plan.surplus, threshold: v } })}
-                currency={cur}
-              />
-            </Field>
-          </div>
-          <div className={`banner ${rule.covered ? 'mint' : ''}`}>
-            <span>{rule.covered ? '✅' : '🛟'}</span>
-            <span className="grow">
-              {ruleAcc
-                ? `${ruleAcc.name} has ${fmtMoney(ruleBal ?? 0, ruleAcc.currency, { compact: true })}: ${rule.covered ? 'covered, so use the “covered” split' : 'below target, so use the “below” split'}`
-                : 'Pick the account to watch (e.g. your emergency fund).'}
-            </span>
-          </div>
-          <div className="cat-group-name">While below {fmtMoney(plan.surplus.threshold, cur, { compact: true })}</div>
-          <RowsEditor
-            rows={plan.surplus.belowRows}
-            base={plan.surplus.amount}
-            currency={cur}
-            onChange={(rows) => update({ ...plan, surplus: { ...plan.surplus, belowRows: rows } })}
-          />
-          <div className="cat-group-name">Once covered</div>
-          <RowsEditor
-            rows={plan.surplus.aboveRows}
-            base={plan.surplus.amount}
-            currency={cur}
-            onChange={(rows) => update({ ...plan, surplus: { ...plan.surplus, aboveRows: rows } })}
-          />
-        </div>
-
+                </>
+              ),
+            },
+            {
+              id: 'bonus',
+              label: 'Bonus',
+              col: 2,
+              body: (
+                <>
+                  {' '}
+                  <div className="card">
+                    <h2 data-tour="budget-bonus">🎁 Bonus split</h2>
+                    <Field label="Bonus income">
+                      <AmountField
+                        value={plan.bonus.income}
+                        onChange={(v) => update({ ...plan, bonus: { ...plan.bonus, income: v } })}
+                        currency={cur}
+                      />
+                    </Field>
+                    <RowsEditor
+                      rows={plan.bonus.rows}
+                      base={plan.bonus.income}
+                      currency={cur}
+                      onChange={(rows) => update({ ...plan, bonus: { ...plan.bonus, rows } })}
+                    />
+                  </div>
+                </>
+              ),
+            },
+            {
+              id: 'leftover',
+              label: 'Leftover',
+              body: (
+                <>
+                  {' '}
+                  <div className="card">
+                    <h2 data-tour="budget-leftover">🍀 Leftover money rule</h2>
+                    <Field label="Leftover each month">
+                      <AmountField
+                        value={plan.surplus.amount}
+                        onChange={(v) => update({ ...plan, surplus: { ...plan.surplus, amount: v } })}
+                        currency={cur}
+                      />
+                    </Field>
+                    <div className="grid2">
+                      <Field label="Watch account">
+                        <AccountPickerButton
+                          accounts={data.accounts}
+                          value={plan.surplus.ruleAccountId}
+                          onChange={(v) => update({ ...plan, surplus: { ...plan.surplus, ruleAccountId: v } })}
+                          placeholder="e.g. Emergency"
+                        />
+                      </Field>
+                      <Field label="Covered at">
+                        <AmountField
+                          value={plan.surplus.threshold}
+                          onChange={(v) => update({ ...plan, surplus: { ...plan.surplus, threshold: v } })}
+                          currency={cur}
+                        />
+                      </Field>
+                    </div>
+                    <div className={`banner ${rule.covered ? 'mint' : ''}`}>
+                      <span>{rule.covered ? '✅' : '🛟'}</span>
+                      <span className="grow">
+                        {ruleAcc
+                          ? `${ruleAcc.name} has ${fmtMoney(ruleBal ?? 0, ruleAcc.currency, { compact: true })}: ${rule.covered ? 'covered, so use the “covered” split' : 'below target, so use the “below” split'}`
+                          : 'Pick the account to watch (e.g. your emergency fund).'}
+                      </span>
+                    </div>
+                    <div className="cat-group-name">While below {fmtMoney(plan.surplus.threshold, cur, { compact: true })}</div>
+                    <RowsEditor
+                      rows={plan.surplus.belowRows}
+                      base={plan.surplus.amount}
+                      currency={cur}
+                      onChange={(rows) => update({ ...plan, surplus: { ...plan.surplus, belowRows: rows } })}
+                    />
+                    <div className="cat-group-name">Once covered</div>
+                    <RowsEditor
+                      rows={plan.surplus.aboveRows}
+                      base={plan.surplus.amount}
+                      currency={cur}
+                      onChange={(rows) => update({ ...plan, surplus: { ...plan.surplus, aboveRows: rows } })}
+                    />
+                  </div>
+                </>
+              ),
+            },
+          ]}
+        />
         {!edit && (
           <button className="btn ghost block" onClick={importWorkbook}>
             📥 Import from my workbook (.xlsx)

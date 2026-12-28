@@ -79,7 +79,7 @@ export function SplitsCard({ account }: { account: Account }) {
                   <div className="title">{r.name}</div>
                   <div className="sub">
                     {r.bills
-                      ? 'upcoming bills, listed below'
+                      ? 'upcoming bills, see Coming up'
                       : r.goal
                         ? 'saving target'
                         : r.split?.budgetCategoryId

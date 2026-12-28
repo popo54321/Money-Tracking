@@ -1,7 +1,17 @@
 // App-wide state: settings, prices, the active profile and its data, navigation, toasts and dialogs.
 import { useLiveQuery } from 'dexie-react-hooks';
 import { createPortal } from 'react-dom';
-import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import {
+  createContext,
+  useCallback,
+  useContext,
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+  type ReactNode,
+} from 'react';
 import { balancesByAccount, walletsByAccount } from '../domain/balances';
 import { instalmentProgress } from '../domain/recurring';
 import { todayISO } from '../domain/dates';
@@ -14,6 +24,7 @@ import { accountClaims, splitAmount, type AccountClaims } from '../domain/splits
 import { FALLBACK_PRICES, recordChanges, updateSettings } from '../db/repo';
 import { DEFAULT_SETTINGS } from '../db/seed';
 import { getSkin, setPlainIcons, type SkinDef } from '../ui/skins';
+import { setSoft, useLayoutState } from '../ui/layout';
 import { setQuietCheck } from '../services/autoUpdate';
 import { setHapticsEnabled } from '../services/haptics';
 
@@ -384,7 +395,10 @@ export function AppProvider({ children }: { children: ReactNode }) {
 
   // theme
   const skin = getSkin(settings.skin);
-  setPlainIcons(skin.plain);
+  // the softer look shows pictures instead of initials (DI, CO…)
+  useLayoutEffect(() => setSoft(settings.softLook === true), [settings.softLook]);
+  const { layout, soft } = useLayoutState();
+  setPlainIcons(skin.plain && !(layout === 'new' && soft));
   useEffect(() => {
     const root = document.documentElement;
     if (settings.theme === 'system') root.removeAttribute('data-theme');

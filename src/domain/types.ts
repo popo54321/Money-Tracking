@@ -438,6 +438,8 @@ export interface Settings {
   watchCurrencies?: string[];
   /** buzz on key presses (default on) */
   vibrate?: boolean;
+  /** warmer colours, rounder shapes and pictures in the Financial theme (default off) */
+  softLook?: boolean;
   /** the “How to use this app” guide has been read (or skipped) */
   guideSeen?: boolean;
 }

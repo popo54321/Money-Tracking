@@ -15,10 +15,10 @@ Money Tracking is a personal money app for a phone. You log spending, income and
 
 ## Where it stands now
 
-As of 26 December 2026:
+As of 28 December 2026:
 
-- **Version:** 1.35.2, released 26 December. 100 versions are tagged, from v0.2.0 to v1.35.2.
-- **Unmerged work:** none. All earlier pull requests were merged. Six old branches remain on GitHub, but their work is already in `main`.
+- **Version:** 1.36.0, released 28 December. 101 versions are tagged, from v0.2.0 to v1.36.0.
+- **Unmerged work:** none. All pull requests were merged. Six old branches remain on GitHub, but their work is already in `main`.
 - **Issues and review comments:** none on GitHub.
 - **Known problems and gaps:**
   - The README is behind the app. It still describes "Wealth preserve" and "Hold in full", which became "Investments & wealth" (PR #70) and a three-way choice (PR #41).
@@ -29,6 +29,41 @@ As of 26 December 2026:
 ## Latest changes
 
 Newest first. Every pull request or push adds an entry here, with what was asked, added, changed, removed and kept, the decisions and their reasons, and what was and wasn't checked.
+
+### 2026-12-28: Shorter pages, with tabs (1.36.0)
+
+- **Asked for:** the owner tried the prototype below and said: "Yeah I like it build money tracking". He gave permission to merge and release it.
+- **Added:**
+  - The new arrangement in the released app: tabs on a phone, a list of tools and two columns on a computer, short lists with a button for the rest, and the 8 categories used most first.
+  - "Softer look", a switch in Settings → Look for the Financial theme. It starts off, and works on Light, Dark and Auto.
+  - A tour step about the tabs.
+- **Changed:**
+  - The split list on an account says "see Coming up" instead of "listed below", and the tour says entries are "under Entries", because those are tabs now.
+  - A phone turned on its side keeps the phone layout: the computer layout also needs a screen at least 600 px on its shorter side.
+- **Removed:** no feature, number or button. The one long page can no longer be seen in the app.
+- **Kept:** how money is stored, worked out and backed up. The only new thing saved is the Softer look setting.
+- **Decisions:** the old arrangement stays in the code, not in Settings, so the checks can compare against it. The Softer look starts off, because the owner approved the arrangement in the look he has now.
+- **Checked:**
+  - The type check, formatting and 188 tests.
+  - A backup from 1.35.2 and one made by version 1.5.0's own code: opened with 1.35.2 and 1.36.0, then every main page and account opened. The same rows were stored and the same totals shown.
+  - Every control and line of text, and every button, as below, run again on this version.
+  - The released app itself starts in tabs, keeps them on a phone turned on its side, and remembers the Softer look switch.
+  - "Will my money be enough?" in both arrangements, phone and computer: same content, the short setup, changing a number, bringing in investments, leaving and coming back, and the tour's 13 steps.
+- **Not checked:** a real browser, a real phone, and a screen reader. The graph in the calculator was drawn on a stand-in canvas, so its picture wasn't seen.
+
+### 2026-12-28: Friendlier, shorter pages: the try-out
+
+- **Asked for:** a prototype of a friendlier, easier Money Tracking to try, following the design principles for complex apps. The work started in one chat and was passed to Claude Duet the same evening.
+- **Added:** a second arrangement of the whole app, and a try-out of it with made-up money and a switch between Today and New. On a phone, long pages are split into tabs, lists start short, and the 8 categories used most come first. On a computer there is a sidebar with every tool, and two columns. An optional softer look has warm colours and pictures instead of initials. `proto/HANDOVER.md` has the details.
+- **Changed:** nothing in the released app at that point.
+- **Removed:** nothing. Every control and line of text of today's app is in the new arrangement.
+- **Kept:** all features, wording and themes. The present look is what the try-out opens with.
+- **Decisions:**
+  - Arrange, don't cut: the owner turned down a thinned-out redesign of Tally the same day and approved one that kept everything.
+  - The softer look is a separate switch, so he can judge the arrangement and the colours one at a time. His request was "more friendly" to look at, and settled apps aren't repainted without asking.
+  - It waits for the owner's yes before release, because it is a big change.
+- **Checked:** the type check, formatting and 188 tests; every control, line of text and button in both arrangements, with data and as a new person, at phone and computer width; the guided tour; and page lengths (Home about 10 screens to 1.6). **Not checked:** a real browser, a real phone, a screen reader, and the calculator inside the try-out.
+- **Next:** the owner said yes the same evening. See the entry above.
 
 ### 2026-12-26: Commas while typing in the calculator (1.35.2)
 

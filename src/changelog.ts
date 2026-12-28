@@ -11,6 +11,19 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.36.0',
+    date: '2026-12-28',
+    title: 'Shorter pages, with tabs',
+    notes: [
+      'Long pages are split into tabs, so there is far less scrolling: Home, accounts and cards, All entries, Summary, Month close, Budget plan, Investments, Bill split, Trip split and Settings. The app opens each page on the tab you used last.',
+      'Nothing was taken away. Every button and every number is still there, and your entries haven’t changed.',
+      'Lists start short, with a button for the rest. Home shows your last 3 days, and other long lists show 7.',
+      'When you pick a category, the 8 you use most come first. Tap “All categories” for the rest.',
+      'On a computer or a big tablet, every tool is in a list on the left and pages use two columns.',
+      'New in Settings → Look: “Softer look”, with rounder shapes, warmer colours, and pictures instead of letters like DI and CO. It’s for the Financial theme and starts off.',
+    ],
+  },
+  {
     version: '1.35.2',
     date: '2026-12-26',
     title: 'Commas while you type in the calculator',

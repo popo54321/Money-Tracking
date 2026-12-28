@@ -30,6 +30,8 @@ import { canChangeAmounts, useMyPhone } from '../state/me';
 import { MoneyBackForm, MoneyBackList } from '../components/MoneyBack';
 import { askDeleteBacks } from '../components/TxRow';
 import { moneyBackOn } from '../domain/balances';
+import { NewBox } from '../components/Panes';
+import { useLayoutState } from '../ui/layout';
 
 type EntryRoute = Extract<Route, { name: 'entry' }>;
 
@@ -53,6 +55,8 @@ function writeLast(profileId: string, kind: string, id: string) {
 
 export function Entry({ route }: { route: EntryRoute }) {
   const { profile, rates, currency, today, back, replace, toast, confirm, removeWithUndo } = useApp();
+  const { layout, wide } = useLayoutState();
+  const inNew = layout === 'new';
   const data = useData();
   const existing = route.id ? data.allTxs.find((t) => t.id === route.id) : undefined;
   // (an account owned together whose amounts only its owner changes can't be picked on the other phones)
@@ -455,6 +459,56 @@ export function Entry({ route }: { route: EntryRoute }) {
     );
   }
 
+  const accountField = (
+    <Field label={kind === 'transfer' ? 'From' : kind === 'income' ? 'Into account' : 'Paid with'}>
+      <AccountPickerButton
+        accounts={usable}
+        value={accountId}
+        onChange={(id) => {
+          setFromSplits({});
+          pickAccount(id);
+        }}
+        off={lacks}
+      />
+    </Field>
+  );
+  const toField = (
+    <Field label="To">
+      <AccountPickerButton
+        accounts={usable}
+        value={toAccountId}
+        onChange={(id) => {
+          setToAccountId(id);
+          setToWallet(undefined);
+          setToAmountOverride(null);
+        }}
+        // an account holding several currencies can exchange between them
+        exclude={acc && accountCurrencies(acc).length > 1 ? undefined : accountId}
+      />
+    </Field>
+  );
+  const feeField = (
+    <Field label={`Fee (${accCur})`} hint="Charged on top, from the same account. Leave at 0 for none.">
+      <AmountField value={fee} onChange={setFee} currency={accCur} placeholder="0" title="Fee" />
+    </Field>
+  );
+  const dateField = (
+    <Field label="Date">
+      <input type="date" value={date} onChange={(e) => setDate(e.target.value || today)} />
+    </Field>
+  );
+  const pickCategory = (id: string) => {
+    setCategoryId(id);
+    setShowPad(false);
+  };
+
+  const categoryBlock = (kind === 'expense' || kind === 'income') && (
+    <>
+      <div className="section-title">🏷️ Category</div>
+      <CategoryGrid categories={data.categories} kind={kind} value={categoryId} onPick={pickCategory} />
+    </>
+  );
+
   return (
     <>
       <Topbar
@@ -468,316 +522,303 @@ export function Entry({ route }: { route: EntryRoute }) {
         }
       />
       <div className="page">
-        {kind === 'adjust' ? (
-          <div className="banner">
-            <span>🪄</span>
-            <span className="grow">Balance adjustment (not counted as income or spending)</span>
-          </div>
-        ) : (
-          <Seg
-            value={kind}
-            onChange={switchKind}
-            options={[
-              { v: 'expense', label: '💸 Spend', cls: 'expense' },
-              { v: 'income', label: '💰 Income', cls: 'income' },
-              { v: 'transfer', label: '🔄 Move', cls: 'transfer' },
-            ]}
-          />
-        )}
-
-        <div className={`amount-display ${kindCls}`} onClick={() => setShowPad(true)} role="button" tabIndex={0}>
-          {acc && acc.type !== 'units' && kind !== 'adjust' && (
-            <button
-              className="curbtn"
-              onClick={(e) => {
-                e.stopPropagation();
-                setCurOpen(true);
-              }}
-            >
-              {typedCurrency} ▾
-            </button>
-          )}
-          <div className="expr">{calc.showResult ? fmtExpr(calc.expr) : calc.fresh && showPad ? REPLACE_HINT : ' '}</div>
-          <div className="val">{shownValue}</div>
-        </div>
-        {showPad && (
-          <Keypad
-            okLabel={calc.showResult ? '=' : '✓'}
-            onKey={(k) => {
-              if (k === '=' && !calc.showResult) setShowPad(false);
-              else calc.press(k);
-            }}
-          />
-        )}
-
-        {foreign && (
-          <Field
-            label={`Charged to ${acc?.name} (${accCur})`}
-            hint={
-              autoCharged === null
-                ? 'No rate saved for this currency. Type the amount charged.'
-                : 'Worked out with the latest rate. Tap to type the real amount from your bank.'
-            }
-          >
-            <AmountField value={charged} onChange={setChargedOverride} currency={accCur} />
-          </Field>
-        )}
-
-        <Field label={kind === 'transfer' ? 'From' : kind === 'income' ? 'Into account' : 'Paid with'}>
-          <AccountPickerButton
-            accounts={usable}
-            value={accountId}
-            onChange={(id) => {
-              setFromSplits({});
-              pickAccount(id);
-            }}
-            off={lacks}
-          />
-        </Field>
-        {takeSplits && splitRows && (
-          <div className="card flat">
-            <div className="bold small">🧩 Take from</div>
-            <div className="tiny muted mb">
-              Put an amount on the splits this comes out of. The rest comes from {splitRows.leftName}.
-            </div>
-            {splitRows.rows
-              .filter((r) => r.split)
-              .map((r) => (
-                <div key={r.key} className="take-row">
-                  <span className="grow small">
-                    <b>{r.name}</b>
-                    <span className="muted"> · {fmtMoney(r.amount, accCur, { compact: true })}</span>
-                  </span>
-                  <div style={{ width: 120, flex: 'none' }}>
-                    <AmountField
-                      compact
-                      value={fromSplits[r.split!.id] || null}
-                      onChange={(v) => setFromSplits({ ...fromSplits, [r.split!.id]: v ?? 0 })}
-                      currency={accCur}
-                      placeholder="0"
-                      title={`From ${r.name}`}
-                    />
-                  </div>
-                  <button
-                    type="button"
-                    className="btn sm ghost"
-                    title="Take the rest from this split"
-                    onClick={() =>
-                      setFromSplits({ ...fromSplits, [r.split!.id]: Math.max(0, (fromSplits[r.split!.id] || 0) + fromLeft) })
-                    }
-                  >
-                    rest
-                  </button>
-                </div>
-              ))}
-            <div className="take-row">
-              <span className="grow small">
-                <b>{splitRows.leftName}</b>
-              </span>
-              <b className={fromLeft < -0.005 ? 'neg' : ''}>
-                {fromLeft < -0.005 ? `${fmtMoney(-fromLeft, accCur)} too much` : fmtMoney(fromLeft, accCur)}
-              </b>
-            </div>
-          </div>
-        )}
-        {kind === 'transfer' && (
-          <Field label="To">
-            <AccountPickerButton
-              accounts={usable}
-              value={toAccountId}
-              onChange={(id) => {
-                setToAccountId(id);
-                setToWallet(undefined);
-                setToAmountOverride(null);
-              }}
-              // an account holding several currencies can exchange between them
-              exclude={acc && accountCurrencies(acc).length > 1 ? undefined : accountId}
-            />
-          </Field>
-        )}
-        {kind === 'transfer' && toAcc && toHeld.length > 1 && (
-          <Field label={sameAccount ? 'Exchange into' : 'Into which currency'}>
-            <div className="chips">
-              {toHeld
-                .filter((c) => !sameAccount || c !== accCur)
-                .map((c) => (
-                  <button
-                    key={c}
-                    type="button"
-                    className={`chip ${toCur === c ? 'on' : ''}`}
-                    onClick={() => {
-                      setToWallet(c);
-                      setToAmountOverride(null);
-                    }}
-                  >
-                    {c}
-                  </button>
-                ))}
-            </div>
-          </Field>
-        )}
-        {transferCross && toAcc && (
-          <Field
-            label={`Arrives as (${toCur})`}
-            hint={
-              toCur === 'BTC'
-                ? 'Type the exact BTC you received.'
-                : 'Type the exact amount you got, so the real exchange rate is kept.'
-            }
-          >
-            <AmountField value={toAmount} onChange={setToAmountOverride} currency={toCur} />
-          </Field>
-        )}
-        {kind === 'transfer' && (
-          <Field label={`Fee (${accCur})`} hint="Charged on top, from the same account. Leave at 0 for none.">
-            <AmountField value={fee} onChange={setFee} currency={accCur} placeholder="0" title="Fee" />
-          </Field>
-        )}
-
-        {coAcc?.coOwn && (
-          <div className="card flat">
-            <div className="bold small">👥 {coAcc.name} is owned together</div>
-            <Field
-              label="Whose money is this?"
-              hint={coMoves ? 'Pick more than one person to share it, with how much is each person’s.' : undefined}
-            >
-              <div className="chips">
-                {Object.entries(coAcc.coOwn.owners).map(([id, name]) => (
-                  <button
-                    key={id}
-                    type="button"
-                    className={`chip ${who.includes(id) ? 'on' : ''}`}
-                    onClick={() => (coMoves ? toggleWho(id) : setPicked([id]))}
-                  >
-                    {name}
-                    {id === myPhone?.id ? ' (me)' : ''}
-                  </button>
-                ))}
+        <NewBox className="entry-cols">
+          <NewBox className="entry-a">
+            {kind === 'adjust' ? (
+              <div className="banner">
+                <span>🪄</span>
+                <span className="grow">Balance adjustment (not counted as income or spending)</span>
               </div>
-            </Field>
-            {coSplit &&
-              who.map((id) => {
-                const name = coAcc.coOwn!.owners[id] ?? 'Someone';
-                const typed = partTyped[id] !== null && partTyped[id] !== undefined;
-                return (
-                  <Field key={id} label={`${name}’s part`} hint={typed ? undefined : coSplit.left === 0 ? 'The rest' : undefined}>
-                    <AmountField
-                      value={coSplit.amounts[id]}
-                      onChange={(v) => setPartTyped({ ...partTyped, [id]: v })}
-                      currency={coAcc.currency}
-                      title={`${name}’s part`}
-                    />
-                  </Field>
-                );
-              })}
-            {coSplit && coSplit.left > 0.005 && (
-              <div className="tiny muted">
-                Not given to anyone yet: {fmtMoney(coSplit.left, coAcc.currency)}. Type each person until one is left, and they
-                get the rest.
-              </div>
+            ) : (
+              <Seg
+                value={kind}
+                onChange={switchKind}
+                options={[
+                  { v: 'expense', label: '💸 Spend', cls: 'expense' },
+                  { v: 'income', label: '💰 Income', cls: 'income' },
+                  { v: 'transfer', label: '🔄 Move', cls: 'transfer' },
+                ]}
+              />
             )}
-            {coSplit && coSplit.left < -0.005 && (
-              <div className="tiny neg">{fmtMoney(-coSplit.left, coAcc.currency)} more than the amount</div>
+
+            <div className={`amount-display ${kindCls}`} onClick={() => setShowPad(true)} role="button" tabIndex={0}>
+              {acc && acc.type !== 'units' && kind !== 'adjust' && (
+                <button
+                  className="curbtn"
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setCurOpen(true);
+                  }}
+                >
+                  {typedCurrency} ▾
+                </button>
+              )}
+              <div className="expr">{calc.showResult ? fmtExpr(calc.expr) : calc.fresh && showPad ? REPLACE_HINT : ' '}</div>
+              <div className="val">{shownValue}</div>
+            </div>
+            {showPad && (
+              <Keypad
+                okLabel={calc.showResult ? '=' : '✓'}
+                onKey={(k) => {
+                  if (k === '=' && !calc.showResult) setShowPad(false);
+                  else calc.press(k);
+                }}
+              />
             )}
-            {!existing && (
+
+            {inNew && !wide && categoryBlock}
+
+            {foreign && (
               <Field
-                label="Worth just before (optional)"
-                hint={`So each person’s part is fair: type what ${coAcc.name} was worth right before this, if it moved since its last update (now ${fmtMoney(data.balances.get(coAcc.id) ?? 0, coAcc.currency)}).`}
+                label={`Charged to ${acc?.name} (${accCur})`}
+                hint={
+                  autoCharged === null
+                    ? 'No rate saved for this currency. Type the amount charged.'
+                    : 'Worked out with the latest rate. Tap to type the real amount from your bank.'
+                }
               >
-                <AmountField
-                  value={worthBefore ?? data.balances.get(coAcc.id) ?? 0}
-                  onChange={setWorthBefore}
-                  currency={coAcc.currency}
-                />
+                <AmountField value={charged} onChange={setChargedOverride} currency={accCur} />
               </Field>
             )}
-          </div>
-        )}
 
-        <Field label="Note">
-          <NoteInput value={note} onChange={setNote} placeholder="e.g. Coffee, car park" />
-        </Field>
-        <Field label="Date">
-          <input type="date" value={date} onChange={(e) => setDate(e.target.value || today)} />
-        </Field>
+            {inNew ? (
+              kind === 'transfer' ? (
+                <div className="entry-pair">
+                  {accountField}
+                  {toField}
+                </div>
+              ) : (
+                <div className="entry-pair">
+                  {accountField}
+                  {dateField}
+                </div>
+              )
+            ) : (
+              accountField
+            )}
+            {takeSplits && splitRows && (
+              <div className="card flat">
+                <div className="bold small">🧩 Take from</div>
+                <div className="tiny muted mb">
+                  Put an amount on the splits this comes out of. The rest comes from {splitRows.leftName}.
+                </div>
+                {splitRows.rows
+                  .filter((r) => r.split)
+                  .map((r) => (
+                    <div key={r.key} className="take-row">
+                      <span className="grow small">
+                        <b>{r.name}</b>
+                        <span className="muted"> · {fmtMoney(r.amount, accCur, { compact: true })}</span>
+                      </span>
+                      <div style={{ width: 120, flex: 'none' }}>
+                        <AmountField
+                          compact
+                          value={fromSplits[r.split!.id] || null}
+                          onChange={(v) => setFromSplits({ ...fromSplits, [r.split!.id]: v ?? 0 })}
+                          currency={accCur}
+                          placeholder="0"
+                          title={`From ${r.name}`}
+                        />
+                      </div>
+                      <button
+                        type="button"
+                        className="btn sm ghost"
+                        title="Take the rest from this split"
+                        onClick={() =>
+                          setFromSplits({ ...fromSplits, [r.split!.id]: Math.max(0, (fromSplits[r.split!.id] || 0) + fromLeft) })
+                        }
+                      >
+                        rest
+                      </button>
+                    </div>
+                  ))}
+                <div className="take-row">
+                  <span className="grow small">
+                    <b>{splitRows.leftName}</b>
+                  </span>
+                  <b className={fromLeft < -0.005 ? 'neg' : ''}>
+                    {fromLeft < -0.005 ? `${fmtMoney(-fromLeft, accCur)} too much` : fmtMoney(fromLeft, accCur)}
+                  </b>
+                </div>
+              </div>
+            )}
+            {!inNew && kind === 'transfer' && toField}
+            {kind === 'transfer' && toAcc && toHeld.length > 1 && (
+              <Field label={sameAccount ? 'Exchange into' : 'Into which currency'}>
+                <div className="chips">
+                  {toHeld
+                    .filter((c) => !sameAccount || c !== accCur)
+                    .map((c) => (
+                      <button
+                        key={c}
+                        type="button"
+                        className={`chip ${toCur === c ? 'on' : ''}`}
+                        onClick={() => {
+                          setToWallet(c);
+                          setToAmountOverride(null);
+                        }}
+                      >
+                        {c}
+                      </button>
+                    ))}
+                </div>
+              </Field>
+            )}
+            {transferCross && toAcc && (
+              <Field
+                label={`Arrives as (${toCur})`}
+                hint={
+                  toCur === 'BTC'
+                    ? 'Type the exact BTC you received.'
+                    : 'Type the exact amount you got, so the real exchange rate is kept.'
+                }
+              >
+                <AmountField value={toAmount} onChange={setToAmountOverride} currency={toCur} />
+              </Field>
+            )}
+            {kind === 'transfer' &&
+              (inNew ? (
+                <div className="entry-pair">
+                  {feeField}
+                  {dateField}
+                </div>
+              ) : (
+                feeField
+              ))}
 
-        {existing && kind === 'expense' && existing.kind === 'expense' && existing.amount > 0 && !existing.feeFor && (
-          <MoneyBackList spending={existing} />
-        )}
-
-        {canInstal && (
-          <div className="card flat">
-            <ToggleRow
-              title="💳 Pay in instalments"
-              desc="The amount above is the full price, paid monthly until it is paid off"
-              on={instal}
-              onChange={setInstal}
-            />
-            {instal && (
-              <>
-                <Field label="Number of months">
-                  <NumberInput value={months} onChange={(v) => setMonths(Math.min(120, Math.max(0, Math.round(v) || 0)))} />
+            {coAcc?.coOwn && (
+              <div className="card flat">
+                <div className="bold small">👥 {coAcc.name} is owned together</div>
+                <Field
+                  label="Whose money is this?"
+                  hint={coMoves ? 'Pick more than one person to share it, with how much is each person’s.' : undefined}
+                >
+                  <div className="chips">
+                    {Object.entries(coAcc.coOwn.owners).map(([id, name]) => (
+                      <button
+                        key={id}
+                        type="button"
+                        className={`chip ${who.includes(id) ? 'on' : ''}`}
+                        onClick={() => (coMoves ? toggleWho(id) : setPicked([id]))}
+                      >
+                        {name}
+                        {id === myPhone?.id ? ' (me)' : ''}
+                      </button>
+                    ))}
+                  </div>
                 </Field>
-                <div className="small muted">
-                  {months >= 2 && charged
-                    ? `${fmtMoney(instalmentAmount(charged, months), acc!.currency)} a month for ${months} months, from ${fmtDate(date)} until ${fmtDate(instalmentEnd(date, months))}. Each payment is recorded on the card by itself.`
-                    : 'At least 2 months.'}
-                </div>
-              </>
-            )}
-          </div>
-        )}
-
-        {!existing && kind !== 'adjust' && !instalOn && (
-          <div className="card flat">
-            <ToggleRow title="🔁 Repeat this" desc="For salary, bills and subscriptions" on={repeat} onChange={setRepeat} />
-            {repeat && (
-              <>
-                <div className="grid2">
-                  <Field label="Every">
-                    <NumberInput value={every} onChange={(v) => setEvery(Math.max(1, Math.round(v) || 1))} />
-                  </Field>
-                  <Field label="Unit">
-                    <select value={freq} onChange={(e) => setFreq(e.target.value as Freq)}>
-                      <option value="day">day(s)</option>
-                      <option value="week">week(s)</option>
-                      <option value="month">month(s)</option>
-                      <option value="year">year(s)</option>
-                    </select>
-                  </Field>
-                </div>
-                <div className="small muted">
-                  {describeSchedule(freq, every)}, starting {date}. This entry is the first one.
-                </div>
-                <ToggleRow title="Record automatically on the day" on={autoPost} onChange={setAutoPost} />
-                {kind !== 'income' && (
-                  <ToggleRow
-                    title="🔒 Keep the next payment ready"
-                    desc="Sets the next payment aside in the paying account"
-                    on={reserve}
-                    onChange={setReserve}
-                  />
+                {coSplit &&
+                  who.map((id) => {
+                    const name = coAcc.coOwn!.owners[id] ?? 'Someone';
+                    const typed = partTyped[id] !== null && partTyped[id] !== undefined;
+                    return (
+                      <Field
+                        key={id}
+                        label={`${name}’s part`}
+                        hint={typed ? undefined : coSplit.left === 0 ? 'The rest' : undefined}
+                      >
+                        <AmountField
+                          value={coSplit.amounts[id]}
+                          onChange={(v) => setPartTyped({ ...partTyped, [id]: v })}
+                          currency={coAcc.currency}
+                          title={`${name}’s part`}
+                        />
+                      </Field>
+                    );
+                  })}
+                {coSplit && coSplit.left > 0.005 && (
+                  <div className="tiny muted">
+                    Not given to anyone yet: {fmtMoney(coSplit.left, coAcc.currency)}. Type each person until one is left, and
+                    they get the rest.
+                  </div>
                 )}
-              </>
+                {coSplit && coSplit.left < -0.005 && (
+                  <div className="tiny neg">{fmtMoney(-coSplit.left, coAcc.currency)} more than the amount</div>
+                )}
+                {!existing && (
+                  <Field
+                    label="Worth just before (optional)"
+                    hint={`So each person’s part is fair: type what ${coAcc.name} was worth right before this, if it moved since its last update (now ${fmtMoney(data.balances.get(coAcc.id) ?? 0, coAcc.currency)}).`}
+                  >
+                    <AmountField
+                      value={worthBefore ?? data.balances.get(coAcc.id) ?? 0}
+                      onChange={setWorthBefore}
+                      currency={coAcc.currency}
+                    />
+                  </Field>
+                )}
+              </div>
             )}
-          </div>
-        )}
 
-        {(kind === 'expense' || kind === 'income') && (
-          <>
-            <div className="section-title">🏷️ Category</div>
-            <CategoryGrid
-              categories={data.categories}
-              kind={kind}
-              value={categoryId}
-              onPick={(id) => {
-                setCategoryId(id);
-                setShowPad(false);
-              }}
-            />
-          </>
-        )}
+            <Field label="Note">
+              <NoteInput value={note} onChange={setNote} placeholder="e.g. Coffee, car park" />
+            </Field>
+            {!inNew && dateField}
 
+            {existing && kind === 'expense' && existing.kind === 'expense' && existing.amount > 0 && !existing.feeFor && (
+              <MoneyBackList spending={existing} />
+            )}
+
+            {canInstal && (
+              <div className="card flat">
+                <ToggleRow
+                  title="💳 Pay in instalments"
+                  desc="The amount above is the full price, paid monthly until it is paid off"
+                  on={instal}
+                  onChange={setInstal}
+                />
+                {instal && (
+                  <>
+                    <Field label="Number of months">
+                      <NumberInput value={months} onChange={(v) => setMonths(Math.min(120, Math.max(0, Math.round(v) || 0)))} />
+                    </Field>
+                    <div className="small muted">
+                      {months >= 2 && charged
+                        ? `${fmtMoney(instalmentAmount(charged, months), acc!.currency)} a month for ${months} months, from ${fmtDate(date)} until ${fmtDate(instalmentEnd(date, months))}. Each payment is recorded on the card by itself.`
+                        : 'At least 2 months.'}
+                    </div>
+                  </>
+                )}
+              </div>
+            )}
+
+            {!existing && kind !== 'adjust' && !instalOn && (
+              <div className="card flat">
+                <ToggleRow title="🔁 Repeat this" desc="For salary, bills and subscriptions" on={repeat} onChange={setRepeat} />
+                {repeat && (
+                  <>
+                    <div className="grid2">
+                      <Field label="Every">
+                        <NumberInput value={every} onChange={(v) => setEvery(Math.max(1, Math.round(v) || 1))} />
+                      </Field>
+                      <Field label="Unit">
+                        <select value={freq} onChange={(e) => setFreq(e.target.value as Freq)}>
+                          <option value="day">day(s)</option>
+                          <option value="week">week(s)</option>
+                          <option value="month">month(s)</option>
+                          <option value="year">year(s)</option>
+                        </select>
+                      </Field>
+                    </div>
+                    <div className="small muted">
+                      {describeSchedule(freq, every)}, starting {date}. This entry is the first one.
+                    </div>
+                    <ToggleRow title="Record automatically on the day" on={autoPost} onChange={setAutoPost} />
+                    {kind !== 'income' && (
+                      <ToggleRow
+                        title="🔒 Keep the next payment ready"
+                        desc="Sets the next payment aside in the paying account"
+                        on={reserve}
+                        onChange={setReserve}
+                      />
+                    )}
+                  </>
+                )}
+              </div>
+            )}
+          </NewBox>
+          <NewBox className="entry-b">{!(inNew && !wide) && categoryBlock}</NewBox>
+        </NewBox>
         <div className="save-bar">
           <button className="btn primary block" onClick={save}>
             {existing ? 'Save changes' : 'Save'}

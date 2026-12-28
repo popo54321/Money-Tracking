@@ -1,16 +1,21 @@
 // Settings → Update history: every version, newest first, with what changed.
+import { useState } from 'react';
 import { Topbar } from '../components/ui';
 import { CHANGELOG } from '../changelog';
 import { fmtDate } from '../domain/dates';
 import { APP_VERSION } from '../services/platform';
+import { useLayoutState } from '../ui/layout';
 
 export function UpdateHistory() {
+  const isNew = useLayoutState().layout === 'new';
+  const [n, setN] = useState(6);
+  const shown = isNew ? CHANGELOG.slice(0, n) : CHANGELOG;
   return (
     <>
       <Topbar title="📜 Update history" />
       <div className="page">
         <div className="small muted mb">Every version so far, newest first. You have version {APP_VERSION}.</div>
-        {CHANGELOG.map((e) => (
+        {shown.map((e) => (
           <div key={e.version} className="card">
             <div className="between">
               <b>
@@ -22,6 +27,11 @@ export function UpdateHistory() {
             <ChangeNotes notes={e.notes} />
           </div>
         ))}
+        {shown.length < CHANGELOG.length && (
+          <button className="btn ghost block show-more" onClick={() => setN(n + 20)}>
+            Show older versions ({CHANGELOG.length - shown.length})
+          </button>
+        )}
       </div>
     </>
   );

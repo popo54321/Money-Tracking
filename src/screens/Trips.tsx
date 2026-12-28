@@ -25,6 +25,7 @@ import { copyText } from '../services/platform';
 import { holdProps } from '../components/hold';
 import { QuickActions } from '../components/QuickActions';
 import { useApp, useData } from '../state/app';
+import { Panes } from '../components/Panes';
 
 export function TripList() {
   const { go, profiles, settings, rates, confirm, removeWithUndo } = useApp();
@@ -591,207 +592,249 @@ export function TripEdit({ id }: { id: string }) {
           <input value={t.name} onChange={(e) => update({ name: e.target.value })} placeholder="e.g. Xiamen / China" />
         </Field>
 
-        <div className="section-title" data-tour="trip-people">
-          👯 People ({t.members.length})
-        </div>
-        <div className="chips mb">
-          {t.members.map((m) => (
-            <button key={m.id} className="chip" onClick={() => setMember(m)}>
-              <Avatar name={m.name} /> {m.name}
-            </button>
-          ))}
-        </div>
-        <div className="hstack mb">
-          <input
-            placeholder="Add a person"
-            value={newName}
-            onChange={(e) => setNewName(e.target.value)}
-            onKeyDown={(e) => e.key === 'Enter' && addMember()}
-          />
-          <button className="btn" onClick={addMember}>
-            ＋
-          </button>
-        </div>
-
-        <div className="card" data-tour="trip-rates">
-          <div className="between">
-            <h2 style={{ margin: 0 }}>💱 Rates → {base}</h2>
-            <button className="btn sm ghost" onClick={() => setBaseCur(true)}>
-              Change {base}
-            </button>
-          </div>
-          <div className="tiny muted mb">
-            Fixed for this trip so totals don’t move. Filled from live rates; change them to match your card.
-          </div>
-          {Object.entries(t.rates).map(([c, v]) => (
-            <div key={c} className="item-line">
-              <span className="bold" style={{ width: 52 }}>
-                1 {c}
-              </span>
-              <span>=</span>
-              <div className="grow">
-                <NumberInput className="inline-input" value={v} onChange={(x) => update({ rates: { ...t.rates, [c]: x } })} />
-              </div>
-              <span className="small">{base}</span>
-              <button
-                className="btn sm ghost"
-                aria-label="Use live rate"
-                onClick={() => update({ rates: { ...t.rates, [c]: liveRate(c) } })}
-              >
-                ↻
-              </button>
-              <button
-                className="btn sm ghost"
-                aria-label="Remove currency"
-                onClick={() => {
-                  const next = { ...t.rates };
-                  delete next[c];
-                  update({ rates: next });
-                }}
-              >
-                ✕
-              </button>
-            </div>
-          ))}
-          <button className="btn sm mt" onClick={() => setRateCur(true)}>
-            ＋ Currency
-          </button>
-        </div>
-
-        <div className="section-title" data-tour="trip-bills">
-          🧾 Bills ({t.entries.length}) <span className="grow" />
-          <span className="small">{fmtMoney(r.total, base)}</span>
-        </div>
-        {t.entries.length > 0 && (
-          <div className="list">
-            {t.entries.map((e) => {
-              const amt = entryBase(t, e);
-              const splitText =
-                e.split === 'none'
-                  ? 'personal'
-                  : e.split === 'all'
-                    ? 'shared by all'
-                    : `shared by ${(e.sharedBy ?? []).map(nameOf).join(', ')}`;
-              return (
-                <button key={e.id} className="row" onClick={() => setEntry(e)} {...holdProps(() => setQuickEntry(e))}>
-                  <Avatar name={nameOf(e.payerId)} />
-                  <div className="main">
-                    <div className="title">{e.bill || 'Bill'}</div>
-                    <div className="sub">
-                      {e.inBillSplit ? '🧾 Settled in Bill split · not counted here' : `${nameOf(e.payerId)} paid · ${splitText}`}
+        <Panes
+          id="trip"
+          order={['bills', 'settle', 'people']}
+          panes={[
+            {
+              id: 'people',
+              label: 'People & rates',
+              col: 2,
+              body: (
+                <>
+                  {' '}
+                  <div className="section-title" data-tour="trip-people">
+                    👯 People ({t.members.length})
+                  </div>
+                  <div className="chips mb">
+                    {t.members.map((m) => (
+                      <button key={m.id} className="chip" onClick={() => setMember(m)}>
+                        <Avatar name={m.name} /> {m.name}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="hstack mb">
+                    <input
+                      placeholder="Add a person"
+                      value={newName}
+                      onChange={(e) => setNewName(e.target.value)}
+                      onKeyDown={(e) => e.key === 'Enter' && addMember()}
+                    />
+                    <button className="btn" onClick={addMember}>
+                      ＋
+                    </button>
+                  </div>
+                  <div className="card" data-tour="trip-rates">
+                    <div className="between">
+                      <h2 style={{ margin: 0 }}>💱 Rates → {base}</h2>
+                      <button className="btn sm ghost" onClick={() => setBaseCur(true)}>
+                        Change {base}
+                      </button>
+                    </div>
+                    <div className="tiny muted mb">
+                      Fixed for this trip so totals don’t move. Filled from live rates; change them to match your card.
+                    </div>
+                    {Object.entries(t.rates).map(([c, v]) => (
+                      <div key={c} className="item-line">
+                        <span className="bold" style={{ width: 52 }}>
+                          1 {c}
+                        </span>
+                        <span>=</span>
+                        <div className="grow">
+                          <NumberInput
+                            className="inline-input"
+                            value={v}
+                            onChange={(x) => update({ rates: { ...t.rates, [c]: x } })}
+                          />
+                        </div>
+                        <span className="small">{base}</span>
+                        <button
+                          className="btn sm ghost"
+                          aria-label="Use live rate"
+                          onClick={() => update({ rates: { ...t.rates, [c]: liveRate(c) } })}
+                        >
+                          ↻
+                        </button>
+                        <button
+                          className="btn sm ghost"
+                          aria-label="Remove currency"
+                          onClick={() => {
+                            const next = { ...t.rates };
+                            delete next[c];
+                            update({ rates: next });
+                          }}
+                        >
+                          ✕
+                        </button>
+                      </div>
+                    ))}
+                    <button className="btn sm mt" onClick={() => setRateCur(true)}>
+                      ＋ Currency
+                    </button>
+                  </div>
+                </>
+              ),
+            },
+            {
+              id: 'bills',
+              label: 'Bills',
+              body: (
+                <>
+                  {' '}
+                  <div className="section-title" data-tour="trip-bills">
+                    🧾 Bills ({t.entries.length}) <span className="grow" />
+                    <span className="small">{fmtMoney(r.total, base)}</span>
+                  </div>
+                  {t.entries.length > 0 && (
+                    <div className="list">
+                      {t.entries.map((e) => {
+                        const amt = entryBase(t, e);
+                        const splitText =
+                          e.split === 'none'
+                            ? 'personal'
+                            : e.split === 'all'
+                              ? 'shared by all'
+                              : `shared by ${(e.sharedBy ?? []).map(nameOf).join(', ')}`;
+                        return (
+                          <button key={e.id} className="row" onClick={() => setEntry(e)} {...holdProps(() => setQuickEntry(e))}>
+                            <Avatar name={nameOf(e.payerId)} />
+                            <div className="main">
+                              <div className="title">{e.bill || 'Bill'}</div>
+                              <div className="sub">
+                                {e.inBillSplit
+                                  ? '🧾 Settled in Bill split · not counted here'
+                                  : `${nameOf(e.payerId)} paid · ${splitText}`}
+                              </div>
+                            </div>
+                            <div className="end">
+                              <div className="amt">{fmtMoney(e.cost, e.currency)}</div>
+                              {e.currency !== base && (
+                                <div className="amt2">{amt === null ? 'no rate' : fmtMoney(amt, base)}</div>
+                              )}
+                            </div>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  )}
+                  <button
+                    className="btn primary block mb"
+                    disabled={t.members.length === 0}
+                    onClick={() =>
+                      setEntry({
+                        id: uid(),
+                        payerId: t.members[0]?.id ?? '',
+                        bill: '',
+                        cost: 0,
+                        currency: t.entries[t.entries.length - 1]?.currency ?? base,
+                        split: 'all',
+                      })
+                    }
+                  >
+                    ＋ Add bill
+                  </button>
+                  {r.missingRates.length > 0 && (
+                    <div className="banner pink">
+                      <span>⚠️</span>
+                      <span className="grow">No rate for {r.missingRates.join(', ')}; those bills are left out.</span>
+                    </div>
+                  )}
+                </>
+              ),
+            },
+            {
+              id: 'settle',
+              label: 'Settle up',
+              col: 2,
+              body: (
+                <>
+                  {' '}
+                  <div className="hero" data-tour="trip-settle">
+                    <Sparkle k="trips" />
+                    <div className="label">Settle up</div>
+                    {r.settlements.length === 0 ? (
+                      <div className="big" style={{ fontSize: 24 }}>
+                        All settled ✨
+                      </div>
+                    ) : (
+                      r.settlements.map((s) => (
+                        <div key={`${s.fromId}-${s.toId}`} className="bold" style={{ fontSize: 20, margin: '4px 0' }}>
+                          {s.fromName} pays {s.toName} {fmtMoney(s.payBack, pay)}
+                        </div>
+                      ))
+                    )}
+                    <button className="btn sm mt" onClick={() => setPayCur(true)}>
+                      Pay back in {pay} ▾
+                    </button>
+                  </div>
+                  <TripOwedButton t={t} r={r} update={update} />
+                  <div className="card">
+                    <table className="t">
+                      <tbody>
+                        <tr>
+                          <td>Trip total</td>
+                          <td>{fmtMoney(r.total, base)}</td>
+                        </tr>
+                        <tr>
+                          <td>Shared total</td>
+                          <td>{fmtMoney(r.sharedTotal, base)}</td>
+                        </tr>
+                      </tbody>
+                    </table>
+                    <table className="t mt">
+                      <thead>
+                        <tr>
+                          <th>Who</th>
+                          <th>Paid shared</th>
+                          <th>Their share</th>
+                          <th>Net</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {r.members.map((m) => (
+                          <tr key={m.id}>
+                            <td>{m.name}</td>
+                            <td>{fmtMoney(m.paidShared, base, { compact: true })}</td>
+                            <td>{fmtMoney(m.share, base, { compact: true })}</td>
+                            <td className={m.net > 0.005 ? 'pos' : m.net < -0.005 ? 'neg' : ''}>
+                              {fmtMoney(m.net, base, { compact: true, sign: true })}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                    <div className="tiny muted mt">
+                      Personal (not split):{' '}
+                      {r.members.map((m) => `${m.name} ${fmtMoney(m.personal, base, { compact: true })}`).join(' · ')}
                     </div>
                   </div>
-                  <div className="end">
-                    <div className="amt">{fmtMoney(e.cost, e.currency)}</div>
-                    {e.currency !== base && <div className="amt2">{amt === null ? 'no rate' : fmtMoney(amt, base)}</div>}
-                  </div>
-                </button>
-              );
-            })}
-          </div>
-        )}
-        <button
-          className="btn primary block mb"
-          disabled={t.members.length === 0}
-          onClick={() =>
-            setEntry({
-              id: uid(),
-              payerId: t.members[0]?.id ?? '',
-              bill: '',
-              cost: 0,
-              currency: t.entries[t.entries.length - 1]?.currency ?? base,
-              split: 'all',
-            })
-          }
-        >
-          ＋ Add bill
-        </button>
-
-        {r.missingRates.length > 0 && (
-          <div className="banner pink">
-            <span>⚠️</span>
-            <span className="grow">No rate for {r.missingRates.join(', ')}; those bills are left out.</span>
-          </div>
-        )}
-
-        <div className="hero" data-tour="trip-settle">
-          <Sparkle k="trips" />
-          <div className="label">Settle up</div>
-          {r.settlements.length === 0 ? (
-            <div className="big" style={{ fontSize: 24 }}>
-              All settled ✨
-            </div>
-          ) : (
-            r.settlements.map((s) => (
-              <div key={`${s.fromId}-${s.toId}`} className="bold" style={{ fontSize: 20, margin: '4px 0' }}>
-                {s.fromName} pays {s.toName} {fmtMoney(s.payBack, pay)}
-              </div>
-            ))
-          )}
-          <button className="btn sm mt" onClick={() => setPayCur(true)}>
-            Pay back in {pay} ▾
-          </button>
-        </div>
-        <TripOwedButton t={t} r={r} update={update} />
-
-        <div className="card">
-          <table className="t">
-            <tbody>
-              <tr>
-                <td>Trip total</td>
-                <td>{fmtMoney(r.total, base)}</td>
-              </tr>
-              <tr>
-                <td>Shared total</td>
-                <td>{fmtMoney(r.sharedTotal, base)}</td>
-              </tr>
-            </tbody>
-          </table>
-          <table className="t mt">
-            <thead>
-              <tr>
-                <th>Who</th>
-                <th>Paid shared</th>
-                <th>Their share</th>
-                <th>Net</th>
-              </tr>
-            </thead>
-            <tbody>
-              {r.members.map((m) => (
-                <tr key={m.id}>
-                  <td>{m.name}</td>
-                  <td>{fmtMoney(m.paidShared, base, { compact: true })}</td>
-                  <td>{fmtMoney(m.share, base, { compact: true })}</td>
-                  <td className={m.net > 0.005 ? 'pos' : m.net < -0.005 ? 'neg' : ''}>
-                    {fmtMoney(m.net, base, { compact: true, sign: true })}
-                  </td>
-                </tr>
-              ))}
-            </tbody>
-          </table>
-          <div className="tiny muted mt">
-            Personal (not split): {r.members.map((m) => `${m.name} ${fmtMoney(m.personal, base, { compact: true })}`).join(' · ')}
-          </div>
-        </div>
-        <button
-          className="btn sky block"
-          onClick={async () => {
-            const lines = [`🧳 ${t.name}`, `Total ${fmtMoney(r.total, base)} · shared ${fmtMoney(r.sharedTotal, base)}`];
-            for (const s of r.settlements) lines.push(`${s.fromName} pays ${s.toName} ${fmtMoney(s.payBack, pay)}`);
-            if (!r.settlements.length) lines.push('All settled ✨');
-            const ok = await copyText(lines.join('\n'));
-            toast(ok ? '📋 Copied' : 'Could not copy');
-          }}
-        >
-          📋 Copy summary
-        </button>
-        <button
-          data-tour="trip-settled"
-          className={`btn block mt ${t.settled ? '' : 'mint'}`}
-          onClick={() => update({ settled: !t.settled })}
-        >
-          {t.settled ? '↩️ Reopen' : '✅ Mark as settled'}
-        </button>
+                  <button
+                    className="btn sky block"
+                    onClick={async () => {
+                      const lines = [
+                        `🧳 ${t.name}`,
+                        `Total ${fmtMoney(r.total, base)} · shared ${fmtMoney(r.sharedTotal, base)}`,
+                      ];
+                      for (const s of r.settlements) lines.push(`${s.fromName} pays ${s.toName} ${fmtMoney(s.payBack, pay)}`);
+                      if (!r.settlements.length) lines.push('All settled ✨');
+                      const ok = await copyText(lines.join('\n'));
+                      toast(ok ? '📋 Copied' : 'Could not copy');
+                    }}
+                  >
+                    📋 Copy summary
+                  </button>
+                  <button
+                    data-tour="trip-settled"
+                    className={`btn block mt ${t.settled ? '' : 'mint'}`}
+                    onClick={() => update({ settled: !t.settled })}
+                  >
+                    {t.settled ? '↩️ Reopen' : '✅ Mark as settled'}
+                  </button>
+                </>
+              ),
+            },
+          ]}
+        />
       </div>
 
       <EntrySheet

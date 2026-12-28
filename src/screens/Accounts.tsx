@@ -11,6 +11,7 @@ import { LiquidLine, ProfileSwitch } from './Home';
 import { holdProps } from '../components/hold';
 import { QuickActions } from '../components/QuickActions';
 import { moveItem, orderGroups } from '../domain/groups';
+import { NewBox } from '../components/Panes';
 import { reorderRows, saveGroupOrder } from '../db/repo';
 
 export function AccountLine({ a }: { a: Account }) {
@@ -191,78 +192,80 @@ export function Accounts() {
           </div>
         )}
 
-        {shownGroups.map((g, gi) => {
-          const items = visible.filter((a) => a.group === g);
-          const total = items.reduce(
-            (s, a) =>
-              s +
-              (a.archived || !a.includeInNetWorth
-                ? 0
-                : (accountValue(a, data.balances.get(a.id) ?? 0, rates, currency) ?? 0) +
-                  (walletsValue(data.wallets.get(a.id), rates, currency) ?? 0)),
-            0,
-          );
-          return (
-            <div key={g}>
-              <div className="section-title">
-                <span>{g}</span>
-                <span className="grow" />
-                {arrange ? (
-                  <>
-                    <button
-                      className="btn sm ghost"
-                      aria-label={`Move ${g} up`}
-                      disabled={gi === 0}
-                      onClick={() => moveGroup(g, -1)}
-                    >
-                      ▲
-                    </button>
-                    <button
-                      className="btn sm ghost"
-                      aria-label={`Move ${g} down`}
-                      disabled={gi === shownGroups.length - 1}
-                      onClick={() => moveGroup(g, 1)}
-                    >
-                      ▼
-                    </button>
-                  </>
-                ) : (
-                  <span className="small">{fmtMoney(total, currency, { compact: true })}</span>
-                )}
-              </div>
-              <div className="list">
-                {items.map((a, ai) =>
-                  arrange ? (
-                    <div key={a.id} className="row">
-                      <div className={`bubble ${accountColour(a.type)}`}>{accountEmoji(a.type)}</div>
-                      <div className="main">
-                        <div className="title">{a.name}</div>
-                      </div>
+        <NewBox className="col-grid">
+          {shownGroups.map((g, gi) => {
+            const items = visible.filter((a) => a.group === g);
+            const total = items.reduce(
+              (s, a) =>
+                s +
+                (a.archived || !a.includeInNetWorth
+                  ? 0
+                  : (accountValue(a, data.balances.get(a.id) ?? 0, rates, currency) ?? 0) +
+                    (walletsValue(data.wallets.get(a.id), rates, currency) ?? 0)),
+              0,
+            );
+            return (
+              <div key={g}>
+                <div className="section-title">
+                  <span>{g}</span>
+                  <span className="grow" />
+                  {arrange ? (
+                    <>
                       <button
                         className="btn sm ghost"
-                        aria-label="Move up"
-                        disabled={ai === 0}
-                        onClick={() => moveAccount(a, items, -1)}
+                        aria-label={`Move ${g} up`}
+                        disabled={gi === 0}
+                        onClick={() => moveGroup(g, -1)}
                       >
                         ▲
                       </button>
                       <button
                         className="btn sm ghost"
-                        aria-label="Move down"
-                        disabled={ai === items.length - 1}
-                        onClick={() => moveAccount(a, items, 1)}
+                        aria-label={`Move ${g} down`}
+                        disabled={gi === shownGroups.length - 1}
+                        onClick={() => moveGroup(g, 1)}
                       >
                         ▼
                       </button>
-                    </div>
+                    </>
                   ) : (
-                    <AccountLine key={a.id} a={a} />
-                  ),
-                )}
+                    <span className="small">{fmtMoney(total, currency, { compact: true })}</span>
+                  )}
+                </div>
+                <div className="list">
+                  {items.map((a, ai) =>
+                    arrange ? (
+                      <div key={a.id} className="row">
+                        <div className={`bubble ${accountColour(a.type)}`}>{accountEmoji(a.type)}</div>
+                        <div className="main">
+                          <div className="title">{a.name}</div>
+                        </div>
+                        <button
+                          className="btn sm ghost"
+                          aria-label="Move up"
+                          disabled={ai === 0}
+                          onClick={() => moveAccount(a, items, -1)}
+                        >
+                          ▲
+                        </button>
+                        <button
+                          className="btn sm ghost"
+                          aria-label="Move down"
+                          disabled={ai === items.length - 1}
+                          onClick={() => moveAccount(a, items, 1)}
+                        >
+                          ▼
+                        </button>
+                      </div>
+                    ) : (
+                      <AccountLine key={a.id} a={a} />
+                    ),
+                  )}
+                </div>
               </div>
-            </div>
-          );
-        })}
+            );
+          })}
+        </NewBox>
         {archivedCount > 0 && (
           <button className="btn ghost block" onClick={() => setShowArchived(!showArchived)}>
             {showArchived ? 'Hide archived' : `Show ${archivedCount} archived`}
