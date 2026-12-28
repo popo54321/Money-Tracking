@@ -41,7 +41,7 @@ Newest first. Every pull request or push adds an entry here, with what was asked
   - The split list on an account says "see Coming up" instead of "listed below", and the tour says entries are "under Entries", because those are tabs now.
   - A phone turned on its side keeps the phone layout: the computer layout also needs a screen at least 600 px on its shorter side.
 - **Removed:** no feature, number or button. The one long page can no longer be seen in the app.
-- **Kept:** how money is stored. Nothing in `src/db`, `src/domain` or `src/services` changed.
+- **Kept:** how money is stored, worked out and backed up. The only new thing saved is the Softer look setting.
 - **Decisions:** the old arrangement stays in the code, not in Settings, so the checks can compare against it. The Softer look starts off, because the owner approved the arrangement in the look he has now.
 - **Checked:**
   - The type check, formatting and 188 tests.
