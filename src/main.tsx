@@ -5,11 +5,14 @@ import '@fontsource-variable/inter/wght.css';
 import './styles/themes.css';
 import './styles/base.css';
 import './styles/skins.css';
+import './styles/newlayout.css';
 import App from './App';
 import { ensureSeeded, migrate } from './db/seed';
 import { registerServiceWorker } from './services/updater';
 import { keepInstallPrompt, showPresses } from './services/press';
+import { setLayout } from './ui/layout';
 
+setLayout('new');
 showPresses();
 keepInstallPrompt();
 

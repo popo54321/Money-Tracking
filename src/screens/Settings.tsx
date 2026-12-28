@@ -358,6 +358,19 @@ export function Settings() {
                         { v: 'dark', label: '🌙 Dark' },
                       ]}
                     />
+                    {isNew && (
+                      <ToggleRow
+                        title="🧸 Softer look"
+                        desc={
+                          skin.plain
+                            ? 'Rounder shapes, pictures instead of letters like DI and CO, and warmer colours in light mode'
+                            : 'Only for the Financial theme: pick Financial above to use it'
+                        }
+                        on={settings.softLook === true}
+                        disabled={!skin.plain}
+                        onChange={(v) => set({ softLook: v })}
+                      />
+                    )}
                     <ToggleRow
                       title="📳 Vibrate when typing"
                       desc={

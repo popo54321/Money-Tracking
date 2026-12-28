@@ -1,6 +1,6 @@
 # Friendlier Money Tracking: the try-out
 
-A proposal, 28 December 2026. **The owner has not agreed to it yet, and merging to `main` releases to the phones.** So this branch waits until he has tried it and said yes.
+**The owner tried it on 28 December 2026 and said yes. It has been the app's arrangement since 1.36.0**, and the softer look is a switch in Settings → Look that starts off. In this file "today's arrangement" means the one long page from before 1.36.0. This folder is kept for its checks, and for trying the next idea with made-up money.
 
 ## What the owner asked for
 
@@ -28,9 +28,9 @@ The new arrangement:
 
 ## How it works
 
-- `src/ui/layout.ts`: `old` or `new`, computer or phone, softer look or not. The released app stays on `old`; only the try-out offers `new`.
+- `src/ui/layout.ts`: `old` or `new`, computer or phone, softer look or not. The released app uses `new` (`src/main.tsx` turns it on); only the try-out and the checks still offer `old`.
 - `src/components/Panes.tsx`: a page's parts, stacked (`old`), as tabs or as columns (`new`). `NewBox` is a box that only the new arrangement has.
-- `src/styles/newlayout.css`: every rule starts with `.nl`, `.wide` or `.soft`, so today's arrangement is untouched. `src/main.tsx` doesn't load this file yet.
+- `src/styles/newlayout.css`: every rule starts with `.nl`, `.wide` or `.soft`, so it never affects the old arrangement.
 - `proto/`: the try-out itself. It keeps its own data and can't reach the family sharing service.
 
 ```bash
@@ -48,6 +48,8 @@ They run the real app without a browser, in jsdom, which isn't one of the app's 
 OUT=/tmp/new.json LOOK=new npx vitest run -c vitest.proto.config.ts proto/tools/survey.test.tsx
 # press every button in both arrangements and compare (a few minutes: split it with SHARD=1/4)
 SHARD=1/4 OUT=/tmp/press.json npx vitest run -c vitest.proto.config.ts proto/tools/press.test.tsx
+# money already on a phone and old backup files open the same: see the top of the file
+STEP=open LOOK=new FILE=/tmp/backup.json OUT=/tmp/x.json npx vitest run -c vitest.proto.config.ts proto/tools/olddata.test.tsx
 # the guided tour points at the same things
 npx vitest run -c vitest.proto.config.ts proto/tools/tour.test.tsx
 ```
@@ -81,10 +83,4 @@ With a browser at hand, `proto/tools/survey.cjs` measures and photographs every 
 
 The lengths come from a document renderer, not a browser. For today's arrangement they agree with the ones measured in a browser earlier the same day (Home 9.9, Account 11.7, Add entry 2.2).
 
-**Not checked:** a real browser, a real phone, a screen reader, and sideways scrolling. The session that built this had no browser. The built page was opened in jsdom, and its bar and storage fallback worked there. The calculator inside the published page wasn't checked either. The Excel export was built with the older `xlsx` 0.18.5 from npm, for the try-out only, because the project's own copy couldn't be downloaded there.
-
-## If the owner says yes
-
-1. Import `newlayout.css` in `src/main.tsx` and start `layout.ts` on `new`. Decide with him whether the softer look comes too, and whether today's arrangement stays as a choice.
-2. The softer look's colours apply when the app is set to Light. Auto needs the same colours for a phone in light mode.
-3. Add the version, the "What's new" entry and a tour step for the tabs, then release as `CLAUDE.md` says.
+**Not checked:** a real browser, a real phone, a screen reader, and sideways scrolling. The session that built this had no browser. The built page was opened in jsdom, and its bar and storage fallback worked there. The calculator was checked before the release (see `PROJECT-REPORT.md`). The Excel export was built with the older `xlsx` 0.18.5 from npm, for the try-out only, because the project's own copy couldn't be downloaded there.

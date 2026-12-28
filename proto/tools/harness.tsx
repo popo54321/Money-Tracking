@@ -53,7 +53,8 @@ export async function settle(still = pace.still, max = 3000): Promise<void> {
 
 export async function open(look: Look): Promise<void> {
   const { seed } = await import('../seed');
-  const { setLayout, setNarrowOnly, setSoft } = await import('../../src/ui/layout');
+  const { setLayout, setNarrowOnly } = await import('../../src/ui/layout');
+  const { updateSettings } = await import('../../src/db/repo');
   const App = (await import('../../src/App')).default;
   root?.unmount();
   root = null;
@@ -64,10 +65,10 @@ export async function open(look: Look): Promise<void> {
   Object.defineProperty(window, 'innerWidth', { value: look.wide ? 1360 : 393, configurable: true });
   setLayout('old');
   setNarrowOnly(false);
-  setSoft(!!look.soft);
   setLayout(look.layout);
   window.dispatchEvent(new Event('resize'));
   await seed(look.who ?? 'busy');
+  if (look.soft) await updateSettings({ softLook: true });
   root = createRoot(document.getElementById('root')!);
   root.render(<App />);
   await settle(pace.still * 2);

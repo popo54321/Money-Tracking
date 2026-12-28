@@ -36,6 +36,9 @@ for (const wide of [false, true])
   test.each(PARTS)(`tour part %i, ${wide ? 'computer' : 'phone'}`, { timeout: 60000 }, async (part) => {
     const a = await steps({ layout: 'old' }, part);
     const b = await steps({ layout: 'new', wide }, part);
-    expect(b).toEqual(a);
+    // the one step that only the tabs have, on a phone
+    const tabs = b.filter((t) => t.includes('Tabs on long pages'));
+    expect(tabs.length).toBe(b.some((t) => t.includes('Inside an account')) && !wide ? 1 : 0);
+    expect(b.filter((t) => !tabs.includes(t))).toEqual(a);
     if (process.env.OUT) appendFileSync(process.env.OUT, `${wide ? 'computer' : 'phone'} ${part}: ${b.join(' → ')}\n`);
   });

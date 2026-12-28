@@ -38,6 +38,7 @@ Read this first. It is everything a new session needs to fix bugs or add feature
 | `src/db/` | Dexie schema (`db.ts`, with versioned upgrades), saving helpers (`repo.ts`), starting categories and accounts (`seed.ts`) |
 | `src/screens/` | One file per screen. Main ones: `Home`, `Accounts`, `AccountDetail`, `AccountEdit`, `Entry` (add or edit income/spending/transfer), `Summary`, `Wealth` (investments, BTC, gold), `Family` (sharing), `Settings` |
 | `src/components/` | Shared pieces: `ui.tsx` (Sheet, Field, AmountField with calculator keypad, Seg, ToggleRow…), `Tour.tsx` (guided tours), `UnitsCost.tsx` (units, cost per unit, "＋ Add a buy") |
+| `src/ui/layout.ts`, `src/components/Panes.tsx`, `src/styles/newlayout.css` | How pages are arranged since 1.36.0: tabs on a phone, a sidebar and two columns on a computer, and the softer look. See "Pages and tabs" below |
 | `src/services/` | `sync.ts` (family sync), `autoUpdate.ts` and `updater.ts` (updates), `backup.ts`, `export.ts`, `prices.ts` (FX and BTC price), `demo.ts` (example-money tour) |
 | `src/state/` | `app.tsx` (app context: `useApp`, `useData`), `me.ts` (which phone am I, `canChangeAmounts`) |
 | `src/changelog.ts` | "What's new" list, newest first. **Every release adds an entry.** |
@@ -45,6 +46,7 @@ Read this first. It is everything a new session needs to fix bugs or add feature
 | `sync/` | Cloudflare Worker + D1 database for family sync (`src/index.ts`, `migrations/`). Deployed by `.github/workflows/sync.yml` when `sync/**` changes. Live at `https://money-tracking-sync.r-artikhun.workers.dev`, health check `/health` reports the version (now 4). |
 | `android/` | Capacitor Android project |
 | `public/retire/` | The built-in "Will my money be enough?" calculator, English only. **Never edit it here:** change it in `popo54321/will-my-money-be-enough`, then run `python3 scripts/sync_retire.py <that checkout>` |
+| `proto/` | The try-out with made-up money (never part of the released app) and the checks that compare the arrangement before 1.36.0 with the one now. Start at `proto/HANDOVER.md` |
 | `.github/workflows/` | `android.yml` (APK + release), `pages.yml` (iPhone web app), `sync.yml` (Cloudflare) |
 
 ## Commands
@@ -105,6 +107,12 @@ npm run build     # dist/
   - Owned-together accounts (`coOwn`) split value by units, like a fund (`coOwnStatus`).
   - Each person's starting part can be real broker units (`coOwn.start.parts[].units`).
 - **Calculator (`screens/Retire.tsx`):** the page asks the app through `window.mtCalcHost`. `holdings()` (maths in `domain/calcHoldings.ts`) gives each investment on its own, the whole of an owned-together one plus `mine` (only my part; the calculator lets the person pick, whole first), and the usual monthly amount (middle one of the last 3 full months). During the tour `demo` gives example numbers that the page never saves.
+- **Pages and tabs:**
+  - A long page gives its parts to `Panes`, each with an `id` and a `label`. They become tabs on a phone and columns on a computer (`col: 1 | 2`). Every part stays on the page while another is open.
+  - To link to one part of a page, call `openPane(page, pane)` before `go(...)`.
+  - Don't write "listed below" or "at the top" in a page's text: the thing may be on another tab. Name the tab.
+  - `layout` is always `new` in the app. The `old` branches are the one long page from before 1.36.0, kept so the checks in `proto/tools` can prove nothing went missing.
+  - The owner's rule for tidying: keep every feature and number, and make pages shorter by arranging them.
 - **Tours:** guided tours live in `components/Tour.tsx` and use example money from `services/demo.ts`. When you add a visible feature, consider adding a tour step.
 - **Known flaky outside things:**
   - The GitHub API sometimes returns 500/502. Check whether the merge actually happened before retrying.

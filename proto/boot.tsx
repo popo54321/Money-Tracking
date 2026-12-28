@@ -9,8 +9,9 @@ import '../src/styles/newlayout.css';
 import './proto.css';
 import App from '../src/App';
 import { mainDb } from '../src/db/db';
+import { updateSettings } from '../src/db/repo';
 import { showPresses } from '../src/services/press';
-import { layoutState, setLayout, setNarrowOnly, setSoft, useLayoutState, type LayoutId } from '../src/ui/layout';
+import { layoutState, setLayout, setNarrowOnly, useLayoutState, type LayoutId } from '../src/ui/layout';
 import { seed, type Who } from './seed';
 
 const get = (k: string) => localStorage.getItem(k);
@@ -30,10 +31,7 @@ function Bar() {
     setLayout(l);
     window.scrollTo(0, 0);
   };
-  const soften = () => {
-    localStorage.setItem('mt-proto.soft', soft ? '' : '1');
-    setSoft(!soft);
-  };
+  const soften = () => void updateSettings({ softLook: !soft });
   const start = async (w: Who) => {
     localStorage.setItem('mt-proto.who', w);
     setWho(w);
@@ -89,7 +87,6 @@ function keepTheme() {
 export async function boot() {
   showPresses();
   if ((await mainDb.profiles.count()) === 0) await seed('busy');
-  setSoft(get('mt-proto.soft') === '1');
   setLayout((get('mt-proto.layout') as LayoutId) ?? 'new');
   createRoot(document.getElementById('protobar')!).render(<Bar />);
   keepTheme();

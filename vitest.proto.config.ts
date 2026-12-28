@@ -3,6 +3,6 @@
 import { defineConfig } from 'vitest/config';
 
 export default defineConfig({
-  define: { __APP_VERSION__: JSON.stringify('1.35.2') },
+  define: { __APP_VERSION__: JSON.stringify('1.36.0') },
   test: { environment: 'jsdom', include: ['proto/tools/*.test.tsx'], testTimeout: 280000 },
 });

@@ -44,7 +44,17 @@ export function Field({ label, hint, children }: { label: ReactNode; hint?: Reac
   );
 }
 
-export function Switch({ on, onChange, label }: { on: boolean; onChange: (v: boolean) => void; label?: string }) {
+export function Switch({
+  on,
+  onChange,
+  label,
+  disabled,
+}: {
+  on: boolean;
+  onChange: (v: boolean) => void;
+  label?: string;
+  disabled?: boolean;
+}) {
   return (
     <button
       type="button"
@@ -52,6 +62,7 @@ export function Switch({ on, onChange, label }: { on: boolean; onChange: (v: boo
       aria-checked={on}
       aria-label={label}
       className={`switch ${on ? 'on' : ''}`}
+      disabled={disabled}
       onClick={() => onChange(!on)}
     />
   );
@@ -62,11 +73,14 @@ export function ToggleRow({
   desc,
   on,
   onChange,
+  disabled,
 }: {
   title: ReactNode;
   desc?: ReactNode;
   on: boolean;
   onChange: (v: boolean) => void;
+  /** can't be changed right now (desc says why) */
+  disabled?: boolean;
 }) {
   return (
     <div className="toggle-row">
@@ -74,7 +88,7 @@ export function ToggleRow({
         <div>{title}</div>
         {desc && <div className="small muted">{desc}</div>}
       </div>
-      <Switch on={on} onChange={onChange} label={typeof title === 'string' ? title : undefined} />
+      <Switch on={on} onChange={onChange} label={typeof title === 'string' ? title : undefined} disabled={disabled} />
     </div>
   );
 }

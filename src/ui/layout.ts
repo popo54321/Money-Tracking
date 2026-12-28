@@ -1,17 +1,23 @@
-// Which arrangement the app wears: today's one, or the new one being tried out (proto/), and whether the screen is
-// wide enough for the computer layout. The released app always uses 'old' until the new arrangement is agreed.
+// How pages are arranged: 'new' (tabs on a phone, a sidebar and columns on a computer) is what the app wears since
+// 1.36.0 (main.tsx turns it on). 'old' is the one long page from before; only the checks in proto/ still use it, to
+// prove that nothing went missing. Also here: whether the screen is big enough for the computer layout.
 import { useSyncExternalStore } from 'react';
 
 export type LayoutId = 'old' | 'new';
-/** From this width the new arrangement uses its computer layout. */
+/** From this width the computer layout is used… */
 export const WIDE_FROM = 900;
+/** …unless the screen itself is this small one way: a phone turned on its side keeps its tabs. */
+export const PHONE_SIDE = 600;
+
+const bigScreen = () => Math.min(window.screen?.width || Infinity, window.screen?.height || Infinity) >= PHONE_SIDE;
 
 let state = { layout: 'old' as LayoutId, narrowOnly: false, wide: false, soft: false };
 const listeners = new Set<() => void>();
 
 function refresh(patch: Partial<typeof state> = {}): void {
   const next = { ...state, ...patch };
-  next.wide = next.layout === 'new' && !next.narrowOnly && typeof window !== 'undefined' && window.innerWidth >= WIDE_FROM;
+  next.wide =
+    next.layout === 'new' && !next.narrowOnly && typeof window !== 'undefined' && window.innerWidth >= WIDE_FROM && bigScreen();
   if ((Object.keys(next) as (keyof typeof state)[]).every((k) => next[k] === state[k])) return;
   state = next;
   const root = document.documentElement;

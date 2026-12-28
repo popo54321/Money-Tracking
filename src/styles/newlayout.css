@@ -1,5 +1,5 @@
-/* The new arrangement (html.nl): tabs on a phone, a sidebar and columns on a computer (html.wide), and the softer look
-   for the Financial theme (html.soft). Nothing here touches today's arrangement: every rule starts with one of those. */
+/* How pages are arranged (html.nl): tabs on a phone, a sidebar and columns on a computer (html.wide), and the softer
+   look for the Financial theme (html.soft, a switch in Settings). Every rule starts with one of those. */
 
 /* ---------- a page's tabs ---------- */
 .nl .ptabs {
@@ -82,6 +82,11 @@
 /* red words on white reach the contrast the rest has */
 :root.nl[data-theme='light'] {
   --danger: #c93a53;
+}
+@media (prefers-color-scheme: light) {
+  :root.nl:not([data-theme]) {
+    --danger: #c93a53;
+  }
 }
 /* scheduled: still striped, but as easy to read as the rest */
 .nl .row.ghost {
@@ -488,6 +493,46 @@
 :root.soft[data-skin='financial'][data-theme='light'] .hero .stat .v.neg {
   color: #ffd6cf;
 }
+/* the same on Auto, when the phone is in light mode */
+@media (prefers-color-scheme: light) {
+  :root.soft[data-skin='financial']:not([data-theme]) {
+    --bg: #fbf6ec;
+    --bg2: #f3eadb;
+    --card: #fffdf8;
+    --ink: #2c2a3b;
+    --muted: #665f70;
+    --line: #eaddc8;
+    --deco-border: #eaddc8;
+    --sky-top: #fbf6ec;
+    --sky-bottom: #fdf9f1;
+    --pink: #fbe0d9;
+    --pink-ink: #a3301f;
+    --mint: #dcefdc;
+    --mint-ink: #21683f;
+    --lav: #e2e6f6;
+    --lav-ink: #35508f;
+    --peach: #fbe3c8;
+    --peach-ink: #83501b;
+    --butter: #f9ecc0;
+    --butter-ink: #6b5310;
+    --sky: #d9e9f5;
+    --sky-ink: #25587f;
+    --accent: #35639c;
+    --danger: #b9354c;
+    --hero-bg: linear-gradient(135deg, #2f5d92, #3a6c98);
+    --hero-stat-bg: rgba(12, 32, 60, 0.24);
+    --hero-muted: rgba(255, 255, 255, 0.92);
+    --add-bg: #35639c;
+    --shadow: 0 6px 18px rgba(110, 84, 40, 0.16);
+    --shadow-sm: 0 2px 8px rgba(110, 84, 40, 0.13);
+  }
+  :root.soft[data-skin='financial']:not([data-theme]) .hero .stat .v.pos {
+    color: #b9f5cf;
+  }
+  :root.soft[data-skin='financial']:not([data-theme]) .hero .stat .v.neg {
+    color: #ffd6cf;
+  }
+}
 :root.soft[data-skin='financial'] .bubble {
   border-radius: 14px;
   font-size: 21px;
@@ -519,4 +564,7 @@
 }
 :root.soft[data-skin='financial'] .tab-add {
   border-radius: 20px;
+}
+.nl .switch:disabled {
+  opacity: 0.45;
 }
