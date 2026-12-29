@@ -15,9 +15,9 @@ Money Tracking is a personal money app for a phone. You log spending, income and
 
 ## Where it stands now
 
-As of 28 December 2026:
+As of 29 December 2026:
 
-- **Version:** 1.36.0, released 28 December. 101 versions are tagged, from v0.2.0 to v1.36.0.
+- **Version:** 1.37.0, released 29 December. 102 versions are tagged, from v0.2.0 to v1.37.0.
 - **Unmerged work:** none. All pull requests were merged. Six old branches remain on GitHub, but their work is already in `main`.
 - **Issues and review comments:** none on GitHub.
 - **Known problems and gaps:**
@@ -29,6 +29,17 @@ As of 28 December 2026:
 ## Latest changes
 
 Newest first. Every pull request or push adds an entry here, with what was asked, added, changed, removed and kept, the decisions and their reasons, and what was and wasn't checked.
+
+### 2026-12-29: Match your broker's app (1.37.0)
+
+- **Asked for:** the app's unrealised loss on an investment owned together wasn't the same as the broker's. The owner asked how to fix it, and suggested a manual way inside the app.
+- **Found:** the account's worth was right, but the app's total cost and total units were both slightly off. The app works out the units of a buy from the account's last typed worth, so an old worth gives slightly wrong units. That is the likely cause for the units; the small gap in cost could be a fee or rounding, which can't be told from here.
+- **Added:** "Match broker" in the 💰 sheet of an investment owned together. The broker's worth, units and total cost for the whole account are typed, the difference goes to everyone by part or to one person, and each part is shown before and after.
+- **Changed:** profit percentages on investments, Bitcoin and gold show two decimals, not one, so they can be compared with a broker's app. 💰 on the Investments page opens on "Match broker" once the parts are set.
+- **Removed:** nothing.
+- **Kept:** "Units & cost" and "Amounts", past entries, and how later moves are worked out. An investment with one owner already lets its cost be typed under 💰.
+- **Decisions:** the person chooses who gets the difference, because the app can't know whose buy it came from. A match that would leave someone below zero is refused.
+- **Checked:** the type check, formatting, 193 tests (5 new, on the matching) and the build. In a browser at phone size with made-up amounts: opening 💰, typing new totals, the before-and-after list, a refused match, saving, and the totals afterwards. **Not checked:** the owner's own phones, a match reaching a second linked phone, and computer width.
 
 ### 2026-12-28: Shorter pages, with tabs (1.36.0)
 

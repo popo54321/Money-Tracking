@@ -168,3 +168,50 @@ export function restOfParts(
     paid: Math.round(Math.max(0, account.paid - paid) * 100) / 100,
   };
 }
+
+/**
+ * Make the whole account match the broker's app: its total units and total paid are typed, and the difference is
+ * given to one person (`whose`), or shared by everyone in the parts they already have (null). Units null: an account
+ * without units, so only what was paid changes. Returns null when it can't be done: nobody has a part yet, or a
+ * person would end up below zero.
+ */
+export function matchParts(
+  status: Pick<CoOwnStatus, 'realUnits' | 'shares'>,
+  typed: { value: number; units: number | null; paid: number },
+  whose: string | null,
+): Record<string, { capital: number; value: number; units?: number }> | null {
+  const { shares, realUnits } = status;
+  if (!(shares.reduce((x, s) => x + s.part, 0) > 0) || typed.paid < 0) return null;
+  if (typed.units === null ? realUnits : typed.units <= 0) return null;
+  const spread = (now: number[], total: number) => {
+    const sum = now.reduce((x, n) => x + n, 0);
+    if (whose !== null) return shares.map((s, i) => (s.id === whose ? now[i] + total - sum : now[i]));
+    return shares.map((s, i) => (sum > 0 ? (now[i] / sum) * total : s.part * total));
+  };
+  const capital = spread(
+    shares.map((s) => s.capital),
+    typed.paid,
+  );
+  // units typed for the first time are shared out by part: until then the app's own units mean nothing to a broker
+  const units =
+    typed.units === null
+      ? null
+      : spread(
+          shares.map((s) => (realUnits ? s.units : s.part * typed.units!)),
+          typed.units,
+        );
+  if ([...capital, ...(units ?? [])].some((n) => n < -1e-6)) return null;
+  return Object.fromEntries(
+    shares.map((s, i) => {
+      const u = units ? Math.max(0, units[i]) : undefined;
+      return [
+        s.id,
+        {
+          capital: Math.max(0, capital[i]),
+          value: typed.value * (u !== undefined ? u / typed.units! : s.part),
+          ...(u !== undefined ? { units: u } : {}),
+        },
+      ];
+    }),
+  );
+}

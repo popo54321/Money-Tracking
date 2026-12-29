@@ -59,7 +59,7 @@ function CoOwnCard({ account }: { account: Account }) {
             <b>{fmtMoney(s.value, cur, { compact: true })}</b>
             <div className={`tiny ${s.profit >= 0 ? 'pos' : 'neg'}`}>
               {fmtMoney(s.profit, cur, { compact: true, sign: true })}
-              {s.profitPct !== null ? ` (${fmtNumber(s.profitPct * 100, 1, 1)}%)` : ''}
+              {s.profitPct !== null ? ` (${fmtNumber(s.profitPct * 100, 2, 2)}%)` : ''}
             </div>
           </span>
         </div>
@@ -257,7 +257,7 @@ export function AccountDetail({ id }: { id: string }) {
                 📈 Put in <b>{fmtMoney(st.capital, a.currency)}</b> · profit{' '}
                 <b className={st.profit >= 0 ? 'pos' : 'neg'}>
                   {fmtMoney(st.profit, a.currency, { sign: true })}
-                  {st.profitPct !== null ? ` (${fmtNumber(st.profitPct * 100, 1, 1)}%)` : ''}
+                  {st.profitPct !== null ? ` (${fmtNumber(st.profitPct * 100, 2, 2)}%)` : ''}
                 </b>
                 <div className="tiny muted">Update its value and capital on the Investments page ›</div>
               </button>
