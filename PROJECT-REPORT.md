@@ -17,7 +17,7 @@ Money Tracking is a personal money app for a phone. You log spending, income and
 
 As of 29 December 2026:
 
-- **Version:** 1.37.0, released 29 December. 102 versions are tagged, from v0.2.0 to v1.37.0.
+- **Version:** 1.38.0, released 29 December. 103 versions are tagged, from v0.2.0 to v1.38.0.
 - **Unmerged work:** none. All pull requests were merged. Six old branches remain on GitHub, but their work is already in `main`.
 - **Issues and review comments:** none on GitHub.
 - **Known problems and gaps:**
@@ -29,6 +29,16 @@ As of 29 December 2026:
 ## Latest changes
 
 Newest first. Every pull request or push adds an entry here, with what was asked, added, changed, removed and kept, the decisions and their reasons, and what was and wasn't checked.
+
+### 2026-12-29: Type the units you bought (1.38.0)
+
+- **Asked for:** the owner pointed out that units go wrong because people can't remember what an account was worth just before more money was added, so a fix that relies on it doesn't help.
+- **Added:** "Units bought" (or "Units sold") on a move or income for an investment owned together with units. It's copied from the broker's order, and can be added later by opening the entry.
+- **Changed:** when units are typed, they are used exactly and shared between people by their amounts. Left empty, they are estimated from the last worth, as before.
+- **Removed:** "Worth just before" on accounts with units, because the units replace it.
+- **Kept:** "Worth just before" on accounts without units, "Match broker", and every past entry.
+- **Decisions:** units, not a past worth, because a broker keeps them in its order history. The box is hidden on entries from before the parts were last set or matched, because those are already counted in the parts.
+- **Checked:** the type check, formatting, 195 tests (2 new) and the build. One new test follows the owner's own example: a buy logged without updating the value, then the value updated 5 days later. In a browser at phone size with made-up amounts: units added to an old buy, the new parts, and the box on a new move. **Not checked:** the owner's own phones, units reaching a second linked phone, and computer width. A linked phone still on an older version shows estimated units until it updates.
 
 ### 2026-12-29: Match your broker's app (1.37.0)
 

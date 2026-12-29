@@ -11,6 +11,16 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.38.0',
+    date: '2026-12-29',
+    title: 'Type the units you bought',
+    notes: [
+      'For an investment owned together with units: when you log money in or out, type the units from the order in your broker’s app. Nobody has to remember what the account was worth just before.',
+      'Not to hand? Save without it, then open the entry later and add the units. They stay in your broker’s order history.',
+      'This takes the place of “Worth just before” on accounts with units. Accounts without units still have it.',
+    ],
+  },
+  {
     version: '1.37.0',
     date: '2026-12-29',
     title: 'Match your broker’s app',

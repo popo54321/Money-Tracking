@@ -104,6 +104,7 @@ export interface TxDraft {
   forWhom?: string;
   /** an account owned together: how much of the move is each person's (given with `forWhom`, or the old split stays) */
   forWhomParts?: { id: string; amount: number }[];
+  coUnits?: number;
 }
 
 /** A wallet that is the account's main currency is stored as no wallet. */
@@ -178,6 +179,7 @@ export async function saveTx(draft: TxDraft, rates: RateTable, defaultCurrency: 
     refundOf: draft.kind === 'expense' && draft.amount < 0 ? (draft.refundOf ?? existing?.refundOf) : undefined,
     forWhom: draft.forWhom ?? existing?.forWhom,
     forWhomParts: draft.forWhom !== undefined ? draft.forWhomParts : existing?.forWhomParts,
+    coUnits: draft.forWhom !== undefined ? draft.coUnits : existing?.coUnits,
     // an entry from another phone stays theirs (it is never changed here)
     remoteAuthor: existing?.remoteAuthor,
     remoteNames: existing?.remoteNames,

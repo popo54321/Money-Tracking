@@ -64,6 +64,7 @@ export function coOwnStatus(account: Account, txs: Tx[], categories: Map<string,
       capital.set(id, Math.max(0, p.capital));
     }
   }
+  const realUnits = Object.values(start?.parts ?? {}).some((x) => (x.units ?? 0) > 0);
   for (const t of mine) {
     if (start && t.createdAt <= start.at) continue;
     const d = txDelta(t, account.id);
@@ -76,8 +77,8 @@ export function coOwnStatus(account: Account, txs: Tx[], categories: Map<string,
       (t.kind === 'income' && d > 0 && !isReturnIncome(categories.get(t.categoryId ?? '')));
     const takeOut = t.kind === 'transfer' && !between && d < 0;
     if (putIn || takeOut) {
-      // every person's portion buys or sells at the same price
-      const p = price();
+      // every person's portion buys or sells at the same price: the broker's own when its units were typed
+      const p = realUnits && t.coUnits && t.coUnits > 0 ? Math.abs(d) / t.coUnits : price();
       for (const [id, amt] of portions(t, who, Math.abs(d))) {
         if (!names[id]) names[id] = 'Someone';
         if (putIn) {
@@ -114,7 +115,6 @@ export function coOwnStatus(account: Account, txs: Tx[], categories: Map<string,
       part: total > 1e-9 ? u / total : 0,
     };
   });
-  const realUnits = Object.values(start?.parts ?? {}).some((x) => (x.units ?? 0) > 0);
   return { value, unitPrice: p, realUnits, shares };
 }
 

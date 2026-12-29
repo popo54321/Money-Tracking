@@ -178,6 +178,11 @@ export interface Tx {
    * account's currency). Unset = all of it is `forWhom`'s.
    */
   forWhomParts?: { id: string; amount: number }[];
+  /**
+   * an account owned together with a broker's units: the units this move bought or sold, copied from the broker's
+   * order. Unset = worked out from what the account was last worth.
+   */
+  coUnits?: number;
   /** Family sharing: written on another phone (shown here, counted in the shared account, not in this phone's totals) */
   remoteAuthor?: { id: string; name: string };
   /** names of accounts this phone doesn't have (the other side of a shared move) */
