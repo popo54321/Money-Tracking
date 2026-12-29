@@ -24,6 +24,8 @@ export interface CoOwnStatus {
   unitPrice: number;
   /** units are real ones from a broker's app (worth showing), not just the app's own way of sharing */
   realUnits: boolean;
+  /** money each person moved in or out since the parts were set, with no units typed (so their units are a guess) */
+  guessed: Record<string, number>;
   shares: CoOwnerShare[];
 }
 
@@ -65,6 +67,7 @@ export function coOwnStatus(account: Account, txs: Tx[], categories: Map<string,
     }
   }
   const realUnits = Object.values(start?.parts ?? {}).some((x) => (x.units ?? 0) > 0);
+  const guessed: Record<string, number> = {};
   for (const t of mine) {
     if (start && t.createdAt <= start.at) continue;
     const d = txDelta(t, account.id);
@@ -81,6 +84,7 @@ export function coOwnStatus(account: Account, txs: Tx[], categories: Map<string,
       const p = realUnits && t.coUnits && t.coUnits > 0 ? Math.abs(d) / t.coUnits : price();
       for (const [id, amt] of portions(t, who, Math.abs(d))) {
         if (!names[id]) names[id] = 'Someone';
+        if (!t.coUnits) guessed[id] = (guessed[id] ?? 0) + amt;
         if (putIn) {
           add(units, id, amt / p);
           add(capital, id, amt);
@@ -115,7 +119,7 @@ export function coOwnStatus(account: Account, txs: Tx[], categories: Map<string,
       part: total > 1e-9 ? u / total : 0,
     };
   });
-  return { value, unitPrice: p, realUnits, shares };
+  return { value, unitPrice: p, realUnits, guessed, shares };
 }
 
 /** How much of a move is each person's: its split between people (scaled to what moved), or all of it `who`'s. */
@@ -171,21 +175,25 @@ export function restOfParts(
 
 /**
  * Make the whole account match the broker's app: its total units and total paid are typed, and the difference is
- * given to one person (`whose`), or shared by everyone in the parts they already have (null). Units null: an account
+ * given to one person (`whose`), shared by the money each person moved (amounts by person), or shared by everyone in
+ * the parts they already have (null). Units null: an account
  * without units, so only what was paid changes. Returns null when it can't be done: nobody has a part yet, or a
  * person would end up below zero.
  */
 export function matchParts(
   status: Pick<CoOwnStatus, 'realUnits' | 'shares'>,
   typed: { value: number; units: number | null; paid: number },
-  whose: string | null,
+  whose: string | Record<string, number> | null,
 ): Record<string, { capital: number; value: number; units?: number }> | null {
   const { shares, realUnits } = status;
   if (!(shares.reduce((x, s) => x + s.part, 0) > 0) || typed.paid < 0) return null;
   if (typed.units === null ? realUnits : typed.units <= 0) return null;
   const spread = (now: number[], total: number) => {
     const sum = now.reduce((x, n) => x + n, 0);
-    if (whose !== null) return shares.map((s, i) => (s.id === whose ? now[i] + total - sum : now[i]));
+    if (whose !== null && typeof whose === 'object') {
+      const moved = shares.reduce((x, s) => x + (whose[s.id] ?? 0), 0);
+      if (moved > 0) return shares.map((s, i) => now[i] + ((total - sum) * (whose[s.id] ?? 0)) / moved);
+    } else if (whose !== null) return shares.map((s, i) => (s.id === whose ? now[i] + total - sum : now[i]));
     return shares.map((s, i) => (sum > 0 ? (now[i] / sum) * total : s.part * total));
   };
   const capital = spread(

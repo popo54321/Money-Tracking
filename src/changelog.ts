@@ -11,6 +11,15 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.38.1',
+    date: '2026-12-29',
+    title: 'No units needed when you log a buy',
+    notes: [
+      'For an investment owned together: log buys as usual and leave the units empty. When you next want it exact, open Investments, tap 💰, and type the worth and units your broker’s app shows now.',
+      '“Match broker” now knows who moved money since the last match, and gives the difference to them by how much they moved. You can still pick someone else.',
+    ],
+  },
+  {
     version: '1.38.0',
     date: '2026-12-29',
     title: 'Type the units you bought',

@@ -17,7 +17,7 @@ Money Tracking is a personal money app for a phone. You log spending, income and
 
 As of 29 December 2026:
 
-- **Version:** 1.38.0, released 29 December. 103 versions are tagged, from v0.2.0 to v1.38.0.
+- **Version:** 1.38.1, released 29 December. 104 versions are tagged, from v0.2.0 to v1.38.1.
 - **Unmerged work:** none. All pull requests were merged. Six old branches remain on GitHub, but their work is already in `main`.
 - **Issues and review comments:** none on GitHub.
 - **Known problems and gaps:**
@@ -29,6 +29,16 @@ As of 29 December 2026:
 ## Latest changes
 
 Newest first. Every pull request or push adds an entry here, with what was asked, added, changed, removed and kept, the decisions and their reasons, and what was and wasn't checked.
+
+### 2026-12-29: No units needed when you log a buy (1.38.1)
+
+- **Asked for:** the owner said looking up the units of each buy is a hassle. Buys should be logged without them, and the final units and worth should correct everything on one day.
+- **Added:** "Whoever moved money" in "Match broker", picked by default when money moved since the last match with no units typed. The difference is shared by how much each person moved.
+- **Changed:** the hint under "Units bought" says it can be left empty and corrected later.
+- **Removed:** nothing.
+- **Kept:** typing units on a buy (optional), and picking one person or everyone.
+- **Decisions:** the app picks who gets the difference, because it already knows who moved money. If several people bought at different prices between two matches, the total is exact but the share-out between them is close, not exact; typing the units on those buys avoids that.
+- **Checked:** the type check, formatting, 197 tests (2 new) and the build. In a browser at phone size with made-up amounts: a buy logged without units, then matched with the final units, correcting only the buyer. **Not checked:** the owner's own phones, a match reaching a second linked phone, and computer width.
 
 ### 2026-12-29: Type the units you bought (1.38.0)
 

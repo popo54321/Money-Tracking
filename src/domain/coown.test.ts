@@ -338,4 +338,29 @@ describe('matching the broker’s app', () => {
     expect(first.popo.units).toBeCloseTo(5, 8);
     expect(first.qiqi.units).toBeCloseTo(45, 8);
   });
+  it('corrects buys logged without units, from the final worth and units only', () => {
+    // both really bought at 12.5 while the app thought 12: Popo 250 (20 units), Qiqi 750 (60); now 13 a unit
+    const buys = [
+      t({ toAccountId: 'f', amount: 250, toAmount: 250, forWhom: 'popo', createdAt: 11 }),
+      t({ toAccountId: 'f', amount: 750, toAmount: 750, forWhom: 'qiqi', createdAt: 12 }),
+    ];
+    const guess = coOwnStatus(a, buys, new Map(), 'popo');
+    expect(guess.guessed).toEqual({ popo: 250, qiqi: 750 });
+    const s = after(matchParts(guess, { value: 180 * 13, units: 180, paid: 2000 }, guess.guessed), 180 * 13);
+    const get = (id: string) => s.shares.find((x) => x.id === id)!;
+    expect(get('popo').units).toBeCloseTo(30, 8);
+    expect(get('qiqi').units).toBeCloseTo(150, 8);
+    expect([get('popo').capital, get('qiqi').capital]).toEqual([350, 1650]);
+    expect(s.guessed).toEqual({});
+  });
+  it('leaves people who moved nothing, or typed their units, alone', () => {
+    const buys = [
+      t({ toAccountId: 'f', amount: 125, toAmount: 125, forWhom: 'popo', coUnits: 10, createdAt: 11 }),
+      t({ toAccountId: 'f', amount: 750, toAmount: 750, forWhom: 'qiqi', createdAt: 12 }),
+    ];
+    const guess = coOwnStatus(a, buys, new Map(), 'popo');
+    const parts = matchParts(guess, { value: 2210, units: 170, paid: 1875 }, guess.guessed)!;
+    expect(parts.popo.units).toBeCloseTo(20, 8);
+    expect(parts.qiqi.units).toBeCloseTo(150, 8);
+  });
 });

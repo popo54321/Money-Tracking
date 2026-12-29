@@ -734,7 +734,8 @@ export function PartsButton({
   type Row = { units: number | null; paid: number | null; capital: number | null; value: number | null };
   const [rows, setRows] = useState<Record<string, Row>>({});
   const [mode, setMode] = useState<'match' | 'units' | 'amounts'>('units');
-  // the whole account as the broker's app shows it, and who gets the difference (null: everyone, by part)
+  // the whole account as the broker's app shows it, and who gets the difference (null: everyone, by part;
+  // MOVED: whoever moved money since the last match without typing units, by how much they moved)
   const [broker, setBroker] = useState<{ value: number | null; units: number | null; paid: number | null }>({
     value: null,
     units: null,
@@ -776,7 +777,7 @@ export function PartsButton({
       units: st.realUnits ? Math.round(unitsNow * 10 ** UNIT_DECIMALS) / 10 ** UNIT_DECIMALS : null,
       paid: Math.round(paidNow * 100) / 100,
     });
-    setWhose(null);
+    setWhose(Object.keys(st.guessed).length ? MOVED : null);
     setPriceNow(st.realUnits && st.unitPrice > 0 ? st.unitPrice : null);
     setAllPaid(st.shares.reduce((x, s) => x + s.capital, 0));
     setTypedBy([]);
@@ -808,7 +809,7 @@ export function PartsButton({
   const totalAmounts = Object.values(rows).reduce((x, r) => x + (r.value ?? 0), 0);
   const matched =
     broker.value !== null && broker.value > 0 && broker.paid !== null
-      ? matchParts(st, { value: broker.value, units: broker.units, paid: broker.paid }, whose)
+      ? matchParts(st, { value: broker.value, units: broker.units, paid: broker.paid }, whose === MOVED ? st.guessed : whose)
       : null;
   const saveMatch = async () => {
     if (!matched || broker.value === null) return;
@@ -1224,6 +1225,9 @@ function DeleteSheet({ account, onClose, onDone }: { account: Account; onClose: 
   );
 }
 
+/** The difference goes to whoever moved money since the last match. */
+const MOVED = '*moved';
+
 /** The broker's totals for the whole account, who gets the difference, and what each person's part becomes. */
 function MatchBroker({
   status,
@@ -1271,8 +1275,23 @@ function MatchBroker({
           title="Total cost"
         />
       </Field>
-      <Field label="Who gets the difference?" hint="If it comes from one person’s buy, pick that person.">
+      <Field
+        label="Who gets the difference?"
+        hint={
+          whose === MOVED
+            ? `Money moved since the last match, with no units typed: ${status.shares
+                .filter((s) => status.guessed[s.id])
+                .map((s) => `${s.name} ${fmtMoney(status.guessed[s.id], currency)}`)
+                .join(', ')}. The difference is shared by those amounts.`
+            : 'If it comes from one person’s buy, pick that person.'
+        }
+      >
         <div className="chips">
+          {Object.keys(status.guessed).length > 0 && (
+            <button type="button" className={`chip ${whose === MOVED ? 'on' : ''}`} onClick={() => onWhose(MOVED)}>
+              Whoever moved money
+            </button>
+          )}
           <button type="button" className={`chip ${whose === null ? 'on' : ''}`} onClick={() => onWhose(null)}>
             Everyone, by their part
           </button>
