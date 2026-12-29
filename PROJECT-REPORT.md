@@ -30,6 +30,13 @@ As of 29 December 2026:
 
 Newest first. Every pull request or push adds an entry here, with what was asked, added, changed, removed and kept, the decisions and their reasons, and what was and wasn't checked.
 
+### 2026-12-29: Technical work never waits for Po
+
+- **Asked for (Po):** AIs should do the coding, merging, building and other production work "right ahead instead of pause and wait for me". He asked for this rule in every project.
+- **Changed:** the block "Po's rules for every AI" in `CLAUDE.md` is now the newest shared version. It adds this standing permission and a short summary of his design rules. A line under it records that the app keeps both light and dark modes, as he decided on 27 December.
+- **Kept:** the app and this project's own rules. Money, other people and anything that can't be undone still need his yes.
+- **Checked:** only `CLAUDE.md` and this report changed.
+
 ### 2026-12-29: No units needed when you log a buy (1.38.1)
 
 - **Asked for:** the owner said looking up the units of each buy is a hassle. Buys should be logged without them, and the final units and worth should correct everything on one day.
