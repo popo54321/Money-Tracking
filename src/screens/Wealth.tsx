@@ -146,9 +146,9 @@ function InvestmentsCard({ rows }: { rows: { account: Account; status: Investmen
             </div>
             <div className="stat" style={{ background: 'var(--bg2)' }}>
               <div className="k">Capital · profit</div>
-              <div className={`v ${profit >= 0 ? 'pos' : 'neg'}`}>
-                {fmtMoney(capital, currency, { compact: true })} ·{' '}
-                {capital > 0 ? `${fmtNumber((profit / capital) * 100, 1, 1)}%` : '—'}
+              <div className="v">{fmtMoney(capital, currency, { compact: true })}</div>
+              <div className={`small bold ${profit >= 0 ? 'pos' : 'neg'}`}>
+                {capital > 0 ? `${fmtNumber((profit / capital) * 100, 2, 2)}%` : '—'}
               </div>
             </div>
           </div>
@@ -166,7 +166,7 @@ function InvestmentsCard({ rows }: { rows: { account: Account; status: Investmen
                     put in {fmtMoney(st.capital, a.currency, { compact: true })} ·{' '}
                     <span className={st.profit >= 0 ? 'pos' : 'neg'}>
                       {fmtMoney(st.profit, a.currency, { compact: true, sign: true })}
-                      {st.profitPct !== null ? ` (${fmtNumber(st.profitPct * 100, 1, 1)}%)` : ''}
+                      {st.profitPct !== null ? ` (${fmtNumber(st.profitPct * 100, 2, 2)}%)` : ''}
                     </span>
                   </div>
                   <div className="tiny muted">
@@ -188,7 +188,7 @@ function InvestmentsCard({ rows }: { rows: { account: Account; status: Investmen
                           {s.id === me?.id ? ' (me)' : ''}: {fmtMoney(s.value, a.currency, { compact: true })} ·{' '}
                           <span className={s.profit >= 0 ? 'pos' : 'neg'}>
                             {fmtMoney(s.profit, a.currency, { compact: true, sign: true })}
-                            {s.profitPct !== null ? ` (${fmtNumber(s.profitPct * 100, 1, 1)}%)` : ''}
+                            {s.profitPct !== null ? ` (${fmtNumber(s.profitPct * 100, 2, 2)}%)` : ''}
                           </span>
                           {co.realUnits && s.units > 0 && (
                             <span className="muted"> · {fmtNumber(s.units, UNIT_DECIMALS, 0)} units</span>
@@ -295,7 +295,7 @@ function HoldingCard({
           <div className={`v ${pl === null ? '' : pl >= 0 ? 'pos' : 'neg'}`}>
             {pl === null
               ? '—'
-              : `${fmtMoney(pl, currency, { compact: true, sign: true })} (${fmtNumber((status.profitPct ?? 0) * 100, 1, 1)}%)`}
+              : `${fmtMoney(pl, currency, { compact: true, sign: true })} (${fmtNumber((status.profitPct ?? 0) * 100, 2, 2)}%)`}
           </div>
         </div>
       </div>

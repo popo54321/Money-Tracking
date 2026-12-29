@@ -30,7 +30,7 @@ import { accountEmoji } from '../ui/emoji';
 import { BalanceSheet } from '../components/BalanceSheet';
 import { isInvestmentAccount } from '../domain/investments';
 import { canChangeAmounts } from '../state/me';
-import { coOwnStatus, restOfParts } from '../domain/coown';
+import { coOwnStatus, matchParts, restOfParts, type CoOwnStatus } from '../domain/coown';
 import { UnitsCost } from '../components/UnitsCost';
 import { getLink, loadFamily, shareAccount, type Family } from '../services/sync';
 
@@ -728,12 +728,19 @@ export function PartsButton({
   account: Account;
   /** just a 💰 button, for the Investments list */ small?: boolean;
 }) {
-  const { toast } = useApp();
+  const { toast, today, rates, currency } = useApp();
   const data = useData();
   const [open, setOpen] = useState(false);
   type Row = { units: number | null; paid: number | null; capital: number | null; value: number | null };
   const [rows, setRows] = useState<Record<string, Row>>({});
-  const [mode, setMode] = useState<'units' | 'amounts'>('units');
+  const [mode, setMode] = useState<'match' | 'units' | 'amounts'>('units');
+  // the whole account as the broker's app shows it, and who gets the difference (null: everyone, by part)
+  const [broker, setBroker] = useState<{ value: number | null; units: number | null; paid: number | null }>({
+    value: null,
+    units: null,
+    paid: null,
+  });
+  const [whose, setWhose] = useState<string | null>(null);
   // today's price per unit and all that went in, so the last person's part can be worked out from what's left
   const [priceNow, setPriceNow] = useState<number | null>(null);
   const [allPaid, setAllPaid] = useState(0);
@@ -741,9 +748,9 @@ export function PartsButton({
   const cur = account.currency;
   const bal = data.balances.get(account.id) ?? 0;
   const owners = Object.entries(account.coOwn?.owners ?? {});
+  const st = coOwnStatus(account, data.txs, data.categoryById, account.shared?.ownerDevice ?? '');
   const start = () => {
     const saved = account.coOwn?.start?.parts ?? {};
-    const st = coOwnStatus(account, data.txs, data.categoryById, account.shared?.ownerDevice ?? '');
     const r: Record<string, Row> = {};
     let anyUnits = false;
     for (const [id] of owners) {
@@ -760,7 +767,16 @@ export function PartsButton({
         value: s ? Math.round(s.value * 100) / 100 : 0,
       };
     }
-    setMode(anyUnits || !account.coOwn?.start ? 'units' : 'amounts');
+    // from the Investments list, with the parts already set, it's most often to match the broker's app
+    setMode(small && account.coOwn?.start ? 'match' : anyUnits || !account.coOwn?.start ? 'units' : 'amounts');
+    const paidNow = st.shares.reduce((x, s) => x + s.capital, 0);
+    const unitsNow = st.shares.reduce((x, s) => x + s.units, 0);
+    setBroker({
+      value: Math.round(bal * 100) / 100,
+      units: st.realUnits ? Math.round(unitsNow * 10 ** UNIT_DECIMALS) / 10 ** UNIT_DECIMALS : null,
+      paid: Math.round(paidNow * 100) / 100,
+    });
+    setWhose(null);
     setPriceNow(st.realUnits && st.unitPrice > 0 ? st.unitPrice : null);
     setAllPaid(st.shares.reduce((x, s) => x + s.capital, 0));
     setTypedBy([]);
@@ -790,7 +806,29 @@ export function PartsButton({
   const allUnits = Object.values(rows).reduce((x, r) => x + Math.max(0, r.units ?? 0), 0);
   const price = allUnits > 0 ? bal / allUnits : 0;
   const totalAmounts = Object.values(rows).reduce((x, r) => x + (r.value ?? 0), 0);
+  const matched =
+    broker.value !== null && broker.value > 0 && broker.paid !== null
+      ? matchParts(st, { value: broker.value, units: broker.units, paid: broker.paid }, whose)
+      : null;
+  const saveMatch = async () => {
+    if (!matched || broker.value === null) return;
+    if (Math.abs(broker.value - bal) >= 0.005)
+      await setAccountBalance({
+        account,
+        newBalance: broker.value,
+        mode: 'adjust',
+        date: today,
+        note: 'Matched to the broker’s app',
+        rates,
+        defaultCurrency: currency,
+      });
+    // set after the change in value, so the parts cover it
+    await db.accounts.update(account.id, { coOwn: { ...account.coOwn!, start: { at: Date.now(), parts: matched } } });
+    toast('🎯 Matched to your broker’s app');
+    setOpen(false);
+  };
   const save = async () => {
+    if (mode === 'match') return saveMatch();
     const out: Record<string, { capital: number; value: number; units?: number }> = {};
     if (mode === 'units') {
       if (allUnits <= 0) return toast('Type how many units each person has 🧮');
@@ -825,8 +863,9 @@ export function PartsButton({
       )}
       <Sheet open={open} onClose={() => setOpen(false)} title="👥 Each person’s part">
         <div className="tiny muted mb">
-          Only needed once, for money that was in the account before it was owned together. After that, log money in and out as
-          moves and pick whose money it is: each person’s part updates by itself.
+          {mode === 'match'
+            ? 'For when your broker’s app shows a different profit or loss. Copy its totals for the whole account, and each person’s part is corrected to add up to them.'
+            : 'Only needed once, for money that was in the account before it was owned together. After that, log money in and out as moves and pick whose money it is: each person’s part updates by itself.'}
         </div>
         <div className="small mb">
           In the account now: <b>{fmtMoney(bal, cur)}</b>
@@ -835,6 +874,7 @@ export function PartsButton({
           value={mode}
           onChange={setMode}
           options={[
+            { v: 'match', label: 'Match broker' },
             { v: 'units', label: 'Units & cost' },
             { v: 'amounts', label: 'Amounts' },
           ]}
@@ -857,81 +897,95 @@ export function PartsButton({
             left, and they get the rest.
           </div>
         )}
-        <div className="tiny muted mb mt">
-          {mode === 'units'
-            ? 'Copy from your broker’s app: how many units (shares) each person holds, and their average cost per unit.'
-            : 'No units? Type what each person put in, and what their part is worth now.'}
-        </div>
-        {owners.map(([id, name]) => {
-          const r = rows[id] ?? { units: null, paid: null, capital: null, value: null };
-          const u = Math.max(0, r.units ?? 0);
-          const capital = Math.max(0, r.paid ?? 0);
-          const worth = u * price;
-          return (
-            <div key={id} className="card flat">
-              <b className="small">{name}</b>
-              {mode === 'units' &&
-                priceNow &&
-                typedBy.length > 0 &&
-                owners.length - typedBy.length === 1 &&
-                !typedBy.includes(id) && <div className="tiny muted">Worked out from what’s left. Type here to change it.</div>}
-              {mode === 'units' ? (
-                <>
-                  {u <= 0 && (r.capital || r.value) ? (
-                    <div className="tiny muted">
-                      Now: put in {fmtMoney(r.capital ?? 0, cur)} · worth {fmtMoney(r.value ?? 0, cur)}. Type the units from your
-                      broker’s app.
-                    </div>
-                  ) : null}
-                  <UnitsCost
-                    value={{ units: r.units, capital: r.paid }}
-                    onChange={(h) => changeHolding(id, h)}
-                    currency={cur}
-                    name={name}
-                    buys={false}
-                  />
-                  {u > 0 && (
-                    <div className="small">
-                      <div className="between">
-                        <span className="muted">Worth now ({fmtNumber((u / allUnits) * 100, 1, 1)}%)</span>
-                        <b>{fmtMoney(worth, cur)}</b>
+        {mode === 'match' && (
+          <MatchBroker
+            status={st}
+            broker={broker}
+            onChange={setBroker}
+            whose={whose}
+            onWhose={setWhose}
+            matched={matched}
+            currency={cur}
+          />
+        )}
+        {mode !== 'match' && (
+          <div className="tiny muted mb mt">
+            {mode === 'units'
+              ? 'Copy from your broker’s app: how many units (shares) each person holds, and their average cost per unit.'
+              : 'No units? Type what each person put in, and what their part is worth now.'}
+          </div>
+        )}
+        {mode !== 'match' &&
+          owners.map(([id, name]) => {
+            const r = rows[id] ?? { units: null, paid: null, capital: null, value: null };
+            const u = Math.max(0, r.units ?? 0);
+            const capital = Math.max(0, r.paid ?? 0);
+            const worth = u * price;
+            return (
+              <div key={id} className="card flat">
+                <b className="small">{name}</b>
+                {mode === 'units' &&
+                  priceNow &&
+                  typedBy.length > 0 &&
+                  owners.length - typedBy.length === 1 &&
+                  !typedBy.includes(id) && <div className="tiny muted">Worked out from what’s left. Type here to change it.</div>}
+                {mode === 'units' ? (
+                  <>
+                    {u <= 0 && (r.capital || r.value) ? (
+                      <div className="tiny muted">
+                        Now: put in {fmtMoney(r.capital ?? 0, cur)} · worth {fmtMoney(r.value ?? 0, cur)}. Type the units from
+                        your broker’s app.
                       </div>
-                      {capital > 0 && (
+                    ) : null}
+                    <UnitsCost
+                      value={{ units: r.units, capital: r.paid }}
+                      onChange={(h) => changeHolding(id, h)}
+                      currency={cur}
+                      name={name}
+                      buys={false}
+                    />
+                    {u > 0 && (
+                      <div className="small">
                         <div className="between">
-                          <span className="muted">Profit</span>
-                          <b className={worth - capital >= 0 ? 'pos' : 'neg'}>
-                            {fmtMoney(worth - capital, cur, { sign: true })} (
-                            {fmtNumber(((worth - capital) / capital) * 100, 1, 1)}%)
-                          </b>
+                          <span className="muted">Worth now ({fmtNumber((u / allUnits) * 100, 1, 1)}%)</span>
+                          <b>{fmtMoney(worth, cur)}</b>
                         </div>
-                      )}
-                    </div>
-                  )}
-                </>
-              ) : (
-                <>
-                  <Field label="Put in">
-                    <AmountField
-                      value={r.capital}
-                      onChange={(v) => set(id, 'capital', v)}
-                      currency={cur}
-                      title={`${name} put in`}
-                    />
-                  </Field>
-                  <Field label="Worth now">
-                    <AmountField
-                      value={r.value}
-                      onChange={(v) => set(id, 'value', v)}
-                      currency={cur}
-                      title={`${name}’s part now`}
-                    />
-                  </Field>
-                </>
-              )}
-            </div>
-          );
-        })}
-        {mode === 'units' ? (
+                        {capital > 0 && (
+                          <div className="between">
+                            <span className="muted">Profit</span>
+                            <b className={worth - capital >= 0 ? 'pos' : 'neg'}>
+                              {fmtMoney(worth - capital, cur, { sign: true })} (
+                              {fmtNumber(((worth - capital) / capital) * 100, 2, 2)}%)
+                            </b>
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  <>
+                    <Field label="Put in">
+                      <AmountField
+                        value={r.capital}
+                        onChange={(v) => set(id, 'capital', v)}
+                        currency={cur}
+                        title={`${name} put in`}
+                      />
+                    </Field>
+                    <Field label="Worth now">
+                      <AmountField
+                        value={r.value}
+                        onChange={(v) => set(id, 'value', v)}
+                        currency={cur}
+                        title={`${name}’s part now`}
+                      />
+                    </Field>
+                  </>
+                )}
+              </div>
+            );
+          })}
+        {mode === 'match' ? null : mode === 'units' ? (
           allUnits > 0 && (
             <div className="tiny muted mt">
               {fmtNumber(allUnits, UNIT_DECIMALS, 0)} units in all · price now {fmtMoney(price, cur)} per unit (the balance ÷ all
@@ -951,7 +1005,7 @@ export function PartsButton({
             )}
           </>
         )}
-        <button className="btn primary block mt" onClick={save}>
+        <button className="btn primary block mt" onClick={save} disabled={mode === 'match' && !matched}>
           Save parts
         </button>
       </Sheet>
@@ -1167,5 +1221,113 @@ function DeleteSheet({ account, onClose, onDone }: { account: Account; onClose: 
         Delete it and all its moves
       </button>
     </Sheet>
+  );
+}
+
+/** The broker's totals for the whole account, who gets the difference, and what each person's part becomes. */
+function MatchBroker({
+  status,
+  broker,
+  onChange,
+  whose,
+  onWhose,
+  matched,
+  currency,
+}: {
+  status: CoOwnStatus;
+  broker: { value: number | null; units: number | null; paid: number | null };
+  onChange: (b: { value: number | null; units: number | null; paid: number | null }) => void;
+  whose: string | null;
+  onWhose: (id: string | null) => void;
+  matched: ReturnType<typeof matchParts>;
+  currency: string;
+}) {
+  const value = broker.value ?? 0;
+  const paid = broker.paid ?? 0;
+  const profit = value - paid;
+  const typedAll = value > 0 && broker.paid !== null && (broker.units !== null || !status.realUnits);
+  return (
+    <div className="mt">
+      <Field label="Worth now (whole account)">
+        <AmountField
+          value={broker.value}
+          onChange={(x) => onChange({ ...broker, value: x })}
+          currency={currency}
+          title="Worth now"
+        />
+      </Field>
+      <Field label={status.realUnits ? 'Units (shares) in all' : 'Units (shares) in all, if it has them'}>
+        <NumberInput
+          value={broker.units}
+          onChange={(x) => onChange({ ...broker, units: x > 0 ? x : null })}
+          placeholder="e.g. 12.5"
+        />
+      </Field>
+      <Field label="Total cost" hint="What your broker’s app says was paid for everything held now.">
+        <AmountField
+          value={broker.paid}
+          onChange={(x) => onChange({ ...broker, paid: x })}
+          currency={currency}
+          title="Total cost"
+        />
+      </Field>
+      <Field label="Who gets the difference?" hint="If it comes from one person’s buy, pick that person.">
+        <div className="chips">
+          <button type="button" className={`chip ${whose === null ? 'on' : ''}`} onClick={() => onWhose(null)}>
+            Everyone, by their part
+          </button>
+          {status.shares.map((s) => (
+            <button key={s.id} type="button" className={`chip ${whose === s.id ? 'on' : ''}`} onClick={() => onWhose(s.id)}>
+              {s.name}
+            </button>
+          ))}
+        </div>
+      </Field>
+      {matched ? (
+        <div className="card flat small" data-testid="match-result">
+          <div className="between">
+            <b>Profit or loss</b>
+            <b className={profit >= 0 ? 'pos' : 'neg'}>
+              {fmtMoney(profit, currency, { sign: true })}
+              {paid > 0 ? ` (${fmtNumber((profit / paid) * 100, 2, 2)}%)` : ''}
+            </b>
+          </div>
+          {broker.units !== null && broker.units > 0 && (
+            <div className="tiny muted">
+              Price {fmtMoney(value / broker.units, currency)} · cost {fmtMoney(paid / broker.units, currency)} per unit. Compare
+              them with your broker’s app.
+            </div>
+          )}
+          {status.shares.map((s) => {
+            const p = matched[s.id];
+            return (
+              <div key={s.id} className="mt">
+                <b>{s.name}</b>
+                <div className="tiny muted">
+                  put in {fmtMoney(s.capital, currency)} → {fmtMoney(p.capital, currency)}
+                </div>
+                {p.units !== undefined && (
+                  <div className="tiny muted">
+                    units {status.realUnits ? `${fmtNumber(s.units, UNIT_DECIMALS, 0)} → ` : ''}
+                    {fmtNumber(p.units, UNIT_DECIMALS, 0)}
+                  </div>
+                )}
+                <div className="tiny muted">
+                  worth {fmtMoney(s.value, currency)} → {fmtMoney(p.value, currency)}
+                </div>
+              </div>
+            );
+          })}
+        </div>
+      ) : (
+        <div className="tiny neg">
+          {!typedAll
+            ? 'Type what your broker’s app shows in every box.'
+            : status.shares.every((s) => s.part <= 0)
+              ? 'Nobody has a part yet. Set them under “Units & cost” first.'
+              : 'That would leave someone with less than nothing. Check the numbers, or pick someone else for the difference.'}
+        </div>
+      )}
+    </div>
   );
 }

@@ -11,6 +11,16 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.37.0',
+    date: '2026-12-29',
+    title: 'Match your broker’s app',
+    notes: [
+      'For an investment owned together: if your broker’s app shows a different profit or loss, open Investments, tap 💰 and pick “Match broker”. Copy the worth, units and total cost for the whole account.',
+      'Pick who gets the difference: everyone by their part, or one person. You see each person’s part before and after, then save.',
+      'Profit percentages on investments, Bitcoin and gold now show two decimals, such as -2.35%, like most brokers’ apps.',
+    ],
+  },
+  {
     version: '1.36.0',
     date: '2026-12-28',
     title: 'Shorter pages, with tabs',

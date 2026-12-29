@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { coOwnStatus, restOfParts, splitBetween } from './coown';
+import { coOwnStatus, matchParts, restOfParts, splitBetween } from './coown';
 import type { Account, Tx } from './types';
 
 const acc: Account = {
@@ -229,5 +229,65 @@ describe('the last person’s part in the parts sheet', () => {
   });
   it('keeps fractions of a unit', () => {
     expect(restOfParts([{ units: 0.12345678, paid: null }], { value: 100, unitPrice: 50, paid: 0 })?.units).toBe(1.87654322);
+  });
+});
+
+describe('matching the broker’s app', () => {
+  // Popo 10 units, Qiqi 90, price 12, paid 1,000 in all
+  const a: Account = {
+    ...acc,
+    openingBalance: 1200,
+    coOwn: {
+      editors: 'all',
+      owners: { popo: 'Popo', qiqi: 'Qiqi' },
+      start: { at: 5, parts: { popo: { capital: 100, value: 120, units: 10 }, qiqi: { capital: 900, value: 1080, units: 90 } } },
+    },
+  };
+  const now = coOwnStatus(a, [], new Map(), 'popo');
+  const after = (parts: ReturnType<typeof matchParts>, value: number, txs: Tx[] = []) =>
+    coOwnStatus(
+      { ...a, openingBalance: value, coOwn: { ...a.coOwn!, start: { at: 20000, parts: parts! } } },
+      txs,
+      new Map(),
+      'popo',
+    );
+  const sum = (s: ReturnType<typeof coOwnStatus>, k: 'units' | 'capital' | 'value' | 'profit') =>
+    s.shares.reduce((x, y) => x + y[k], 0);
+
+  it('gives the broker’s totals, the difference shared by part', () => {
+    const s = after(matchParts(now, { value: 1150, units: 102, paid: 1010 }, null), 1150);
+    expect(sum(s, 'units')).toBeCloseTo(102, 8);
+    expect(sum(s, 'capital')).toBeCloseTo(1010, 8);
+    expect(sum(s, 'profit')).toBeCloseTo(140, 8);
+    expect(s.unitPrice).toBeCloseTo(1150 / 102, 8);
+    expect(s.shares.find((x) => x.id === 'popo')!.units).toBeCloseTo(10.2, 8);
+  });
+  it('gives all of the difference to one person, leaving the others alone', () => {
+    const s = after(matchParts(now, { value: 1200, units: 99.5, paid: 1003 }, 'qiqi'), 1200);
+    const popo = s.shares.find((x) => x.id === 'popo')!;
+    const qiqi = s.shares.find((x) => x.id === 'qiqi')!;
+    expect([popo.units, popo.capital]).toEqual([10, 100]);
+    expect(qiqi.units).toBeCloseTo(89.5, 8);
+    expect(qiqi.capital).toBeCloseTo(903, 8);
+  });
+  it('carries on from there with later moves', () => {
+    const later = t({ toAccountId: 'f', amount: 120, toAmount: 120, createdAt: 20001 });
+    const s = after(matchParts(now, { value: 1200, units: 100, paid: 1001 }, null), 1200, [later]);
+    expect(sum(s, 'units')).toBeCloseTo(110, 8);
+    expect(sum(s, 'capital')).toBeCloseTo(1121, 8);
+  });
+  it('says no when a person would go below zero, or the units are missing', () => {
+    expect(matchParts(now, { value: 1200, units: 80, paid: 1000 }, 'popo')).toBeNull();
+    expect(matchParts(now, { value: 1200, units: 100, paid: 850 }, 'popo')).toBeNull();
+    expect(matchParts(now, { value: 1200, units: null, paid: 1000 }, null)).toBeNull();
+    expect(matchParts(now, { value: 1200, units: 0, paid: 1000 }, null)).toBeNull();
+  });
+  it('works without units, and when units are typed for the first time', () => {
+    const plain = { realUnits: false, shares: now.shares.map((s) => ({ ...s, units: s.units * 12 })) };
+    const noUnits = matchParts(plain, { value: 1200, units: null, paid: 1100 }, 'popo')!;
+    expect(noUnits.popo).toEqual({ capital: 200, value: 120 });
+    const first = matchParts(plain, { value: 1200, units: 50, paid: 1000 }, 'popo')!;
+    expect(first.popo.units).toBeCloseTo(5, 8);
+    expect(first.qiqi.units).toBeCloseTo(45, 8);
   });
 });
