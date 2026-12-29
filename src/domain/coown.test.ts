@@ -146,6 +146,54 @@ describe('one move shared between people', () => {
     expect(get(s, 'qiqi').units).toBe(0);
     expect(get(s, 'qiqi').capital).toBe(0);
   });
+  it('uses the units typed from the broker, even when the last worth is out of date', () => {
+    const buy = t({
+      toAccountId: 'f',
+      amount: 600,
+      toAmount: 600,
+      forWhom: 'popo',
+      forWhomParts: [
+        { id: 'popo', amount: 150 },
+        { id: 'qiqi', amount: 450 },
+      ],
+      coUnits: 40, // bought at 15; the app still thinks 12
+      createdAt: 11,
+      updatedAt: 11,
+    });
+    const s = coOwnStatus(a, [buy], new Map(), 'popo');
+    expect(get(s, 'popo').units).toBeCloseTo(110);
+    expect(get(s, 'qiqi').units).toBeCloseTo(80);
+    expect(get(s, 'qiqi').capital).toBeCloseTo(1050);
+    expect(s.value).toBeCloseTo(2400);
+    const sell = t({
+      accountId: 'f',
+      toAccountId: 'bank',
+      amount: 300,
+      toAmount: 300,
+      forWhom: 'qiqi',
+      coUnits: 20,
+      createdAt: 12,
+    });
+    const after = coOwnStatus(a, [buy, sell], new Map(), 'popo');
+    expect(get(after, 'qiqi').units).toBeCloseTo(60);
+    expect(get(after, 'qiqi').capital).toBeCloseTo(787.5); // a quarter of the units, a quarter of the cost
+  });
+  it('is right 5 days after a buy logged without updating the value first', () => {
+    // the app thinks 12 a unit; the order really bought at 12.5, and 5 days later the price is 13
+    const buy = t({ toAccountId: 'f', amount: 500, toAmount: 500, forWhom: 'qiqi', date: '2026-03-01', createdAt: 11 });
+    const later = t({ kind: 'adjust', accountId: 'f', amount: 190 * 13 - 2300, date: '2026-03-06', createdAt: 12 });
+    const typed = coOwnStatus(a, [{ ...buy, coUnits: 40 }, later], new Map(), 'popo');
+    expect(get(typed, 'popo').units).toBeCloseTo(100);
+    expect(get(typed, 'qiqi').units).toBeCloseTo(90);
+    expect(typed.unitPrice).toBeCloseTo(13);
+    expect(get(typed, 'popo').value).toBeCloseTo(1300);
+    expect(get(typed, 'qiqi').profit).toBeCloseTo(90 * 13 - 1100);
+    // without the units only the split between people is off: the whole account's profit is the same
+    const empty = coOwnStatus(a, [buy, later], new Map(), 'popo');
+    expect(get(empty, 'qiqi').units).not.toBeCloseTo(90);
+    const profit = (s: typeof typed) => s.shares.reduce((x, y) => x + y.profit, 0);
+    expect(profit(empty)).toBeCloseTo(profit(typed));
+  });
   it('with no split, all of it is the one person’s', () => {
     const txs = [t({ toAccountId: 'f', amount: 120, toAmount: 120, forWhom: 'qiqi', createdAt: 11, updatedAt: 11 })];
     const s = coOwnStatus(a, txs, new Map(), 'popo');

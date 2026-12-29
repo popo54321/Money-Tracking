@@ -109,6 +109,7 @@ export function Entry({ route }: { route: EntryRoute }) {
     Object.fromEntries((existing?.forWhomParts ?? []).slice(0, -1).map((p) => [p.id, p.amount])),
   );
   const [worthBefore, setWorthBefore] = useState<number | null>(null);
+  const [coUnits, setCoUnits] = useState<number | null>(existing?.coUnits ?? null);
 
   const [repeat, setRepeat] = useState(false);
   const [freq, setFreq] = useState<Freq>('month');
@@ -194,6 +195,14 @@ export function Entry({ route }: { route: EntryRoute }) {
   const coTotal =
     coAcc && kind === 'transfer' && coAcc.id === toAcc?.id && coAcc.id !== acc?.id ? (toAmount ?? 0) : (charged ?? 0);
   const coSplit = coMoves && who.length > 1 ? splitBetween(who, partTyped, coTotal) : null;
+  // with a broker's units, a move can carry the exact units it bought or sold (still in the broker's order history),
+  // so nobody has to know what the account was worth at that moment. Moves from before the parts were set don't count.
+  const coStart = coAcc?.coOwn?.start;
+  const hasUnits =
+    coMoves &&
+    Object.values(coStart?.parts ?? {}).some((p) => (p.units ?? 0) > 0) &&
+    !(existing && existing.createdAt <= coStart!.at);
+  const coSells = kind === 'transfer' && coAcc?.id === acc?.id;
   const toggleWho = (id: string) => {
     if (!who.includes(id)) setPicked([...who, id]);
     else if (who.length > 1) setPicked(who.filter((x) => x !== id));
@@ -281,6 +290,7 @@ export function Entry({ route }: { route: EntryRoute }) {
       note,
       forWhom: coAcc ? who[0] : undefined,
       forWhomParts: coSplit ? who.map((id) => ({ id, amount: coSplit.amounts[id] ?? 0 })) : undefined,
+      coUnits: coMoves ? (coUnits ?? undefined) : undefined,
       origAmount: foreign ? amount : undefined,
       origCurrency: foreign ? typedCurrency : undefined,
       fromSplits:
@@ -313,7 +323,7 @@ export function Entry({ route }: { route: EntryRoute }) {
           }
         : null;
     // owned together: the value just before money moves sets the price each person's money buys or sells at
-    if (coAcc && worthBefore !== null && !existing) {
+    if (coAcc && worthBefore !== null && !existing && !hasUnits) {
       const now = data.balances.get(coAcc.id) ?? 0;
       if (Math.abs(worthBefore - now) > 0.005)
         await setAccountBalance({
@@ -735,7 +745,19 @@ export function Entry({ route }: { route: EntryRoute }) {
                 {coSplit && coSplit.left < -0.005 && (
                   <div className="tiny neg">{fmtMoney(-coSplit.left, coAcc.currency)} more than the amount</div>
                 )}
-                {!existing && (
+                {hasUnits && (
+                  <Field
+                    label={coSells ? 'Units sold (optional)' : 'Units bought (optional)'}
+                    hint={
+                      coUnits && coTotal > 0
+                        ? `${fmtMoney(coTotal / coUnits, coAcc.currency)} per unit. Check it’s close to the price on the order.`
+                        : 'Copy it from this order in your broker’s app. You can add it later: open this entry again. Left empty, it’s estimated from what the account was last worth.'
+                    }
+                  >
+                    <NumberInput value={coUnits} onChange={(x) => setCoUnits(x > 0 ? x : null)} placeholder="e.g. 1.2345678" />
+                  </Field>
+                )}
+                {!existing && !hasUnits && (
                   <Field
                     label="Worth just before (optional)"
                     hint={`So each person’s part is fair: type what ${coAcc.name} was worth right before this, if it moved since its last update (now ${fmtMoney(data.balances.get(coAcc.id) ?? 0, coAcc.currency)}).`}
