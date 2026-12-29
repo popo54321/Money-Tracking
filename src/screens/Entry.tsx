@@ -751,7 +751,7 @@ export function Entry({ route }: { route: EntryRoute }) {
                     hint={
                       coUnits && coTotal > 0
                         ? `${fmtMoney(coTotal / coUnits, coAcc.currency)} per unit. Check it’s close to the price on the order.`
-                        : 'Copy it from this order in your broker’s app. You can add it later: open this entry again. Left empty, it’s estimated from what the account was last worth.'
+                        : 'Copy it from this order in your broker’s app. Not to hand? Leave it empty: it’s estimated, and “Match broker” (💰 on the Investments page) corrects it later.'
                     }
                   >
                     <NumberInput value={coUnits} onChange={(x) => setCoUnits(x > 0 ? x : null)} placeholder="e.g. 1.2345678" />
