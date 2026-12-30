@@ -15,6 +15,8 @@ import { layoutState, setLayout, setNarrowOnly, useLayoutState } from '../src/ui
 import { answerFamily } from './family';
 import { seed, type Who } from './seed';
 
+/** change it when the made-up money changes */
+const SEED = 'household';
 const get = (k: string) => localStorage.getItem(k);
 
 let root: ReturnType<typeof createRoot> | null = null;
@@ -77,7 +79,12 @@ function keepTheme() {
 
 export async function boot() {
   showPresses();
-  if ((await mainDb.profiles.count()) === 0) await seed('busy');
+  // an earlier try-out's money, kept by this browser, has no family in it: start again once
+  if (get('mt-proto.seed') !== SEED || (await mainDb.profiles.count()) === 0) {
+    localStorage.setItem('mt-proto.who', 'busy');
+    await seed('busy');
+    localStorage.setItem('mt-proto.seed', SEED);
+  }
   setLayout('new');
   answerFamily();
   createRoot(document.getElementById('protobar')!).render(<Bar />);
