@@ -155,6 +155,12 @@ const SECTIONS: Section[] = [
         text: 'Its total, its share of spending and what came back. Tap it for its entries; press and hold to edit it or set a limit.',
       },
       {
+        at: 'summary',
+        target: '[data-tour="household"]',
+        title: 'Household money',
+        text: 'Everyone in your family together: who spent, on what, and over time, even when each person names categories their own way.',
+      },
+      {
         at: 'more',
         target: tile('categories'),
         title: 'Categories and limits',

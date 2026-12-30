@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { BalancesPane, ChartsPane } from '../components/PeriodEnd';
 import { ProgressBar, Seg, Topbar, Sparkle, SkinName } from '../components/ui';
 import { addMonthKey, fmtMonth, monthEnd, monthKey, monthStart, yearEnd, yearStart } from '../domain/dates';
 import { fmtMoney } from '../domain/money';
@@ -16,7 +17,7 @@ import type { Category } from '../domain/types';
 type Mode = 'month' | 'year' | 'custom';
 
 export function Summary() {
-  const { currency, rates, today, go, profile } = useApp();
+  const { currency, rates, today, go, profile, skin } = useApp();
   const data = useData();
   const { layout } = useLayoutState();
   const [mode, setMode] = useState<Mode>('month');
@@ -108,11 +109,13 @@ export function Summary() {
     </button>
   );
 
-  const monthClose = (
-    <button className="btn sky block mt" onClick={() => go({ name: 'monthClose' })}>
-      📋 Month close (month-end numbers)
+  const household = (
+    <button className="btn sky block mt" data-tour="household" onClick={() => go({ name: 'household' })}>
+      {skin.plain ? '' : '🏡 '}Household money
     </button>
   );
+  // Balances and Charts stop today when the period isn't over
+  const end = range.to > today ? today : range.to;
 
   return (
     <>
@@ -177,10 +180,10 @@ export function Summary() {
           </div>
         )}
 
-        {layout === 'new' && monthClose}
+        {layout === 'new' && household}
         <Panes
           id="summary"
-          order={['out', 'in']}
+          order={['out', 'in', 'balances', 'charts']}
           panes={[
             {
               id: 'in',
@@ -222,14 +225,16 @@ export function Summary() {
                       <div className="list">{g.cats.map((c) => catRow(c, maxExpense, groupColour(g.group), 'expense'))}</div>
                     </div>
                   ))}
+                  <div className="tiny muted mt center">Tip: press and hold a category to edit it.</div>
                 </>
               ),
             },
+            { id: 'balances', label: 'Balances', col: 2, body: <BalancesPane end={end} /> },
+            { id: 'charts', label: 'Charts', col: 2, body: <ChartsPane month={monthKey(end)} /> },
           ]}
         />
-        <div className="tiny muted mt center">Tip: press and hold a category to edit it.</div>
         {editing && <CategoryEditor category={editing} onClose={() => setEditing(null)} />}
-        {layout === 'old' && monthClose}
+        {layout === 'old' && household}
       </div>
     </>
   );

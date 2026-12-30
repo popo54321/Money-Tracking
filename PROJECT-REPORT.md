@@ -30,6 +30,22 @@ As of 29 December 2026:
 
 Newest first. Every pull request or push adds an entry here, with what was asked, added, changed, removed and kept, the decisions and their reasons, and what was and wasn't checked.
 
+### 2026-12-30: Household money (1.39.0, waiting for the owner's yes to the try-out)
+
+- **Asked for:** a summary of the whole household's money, with charts by person and by category as well as the list, that works even when two people log differently. He also asked whether Month close was redundant, and said its Excel export isn't needed any more.
+- **Found:** Month close's income and spending lists were the same sums as Summary. Its balances at a past date and its two charts were nowhere else.
+- **Added:** Household money, opened from Summary and More, with the tabs Who, What and Over time. Balances and Charts tabs in Summary, which now also work for a year or chosen dates. A tour step.
+- **Changed:** nothing in how entries, accounts or categories are stored. The sharing service is unchanged.
+- **Removed:** the Month close page, its Excel and CSV buttons, copying category numbers one by one, and the list of empty categories (owner: "no need").
+- **Kept:** tap to copy on balances, the export of every entry as CSV in Settings, and reading a budget from an Excel workbook.
+- **Decisions:**
+  - 11 shared types, with eating out and groceries in one (owner said yes). The app guesses from the name, then the group's name; what it can't place counts under Other and is named, so the total is always whole.
+  - A category named after someone in the household counts as Family & gifts, because the owner's is for gifts (owner).
+  - Household net worth is left out (owner).
+  - Money sent to each other is left out only when someone marks the category "Between us". The app can't tell it from a gift or pay.
+  - The page follows "Who can see", and says whose money is missing and why.
+- **Checked:** the type check, formatting, all tests (17 new) and the build. In a browser with made-up money, at 393, 340 and 1,280 px wide: with a family, without one and as a new person; sorting a category; the tour step; dark mode. **Not checked:** two real phones, and a family of more than two.
+
 ### 2026-12-29: Technical work never waits for Po
 
 - **Asked for (Po):** AIs should do the coding, merging, building and other production work "right ahead instead of pause and wait for me". He asked for this rule in every project.

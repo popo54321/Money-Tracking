@@ -59,7 +59,7 @@ export type Route =
   | { name: 'recurringEdit'; id?: string }
   | { name: 'payday' }
   | { name: 'retire' }
-  | { name: 'monthClose' }
+  | { name: 'household' }
   | { name: 'budget' }
   | { name: 'bills' }
   | { name: 'bill'; id: string }
@@ -378,7 +378,7 @@ export function AppProvider({ children }: { children: ReactNode }) {
         'summary',
         'more',
         'recurring',
-        'monthClose',
+        'household',
         'budget',
         'debts',
         'goals',

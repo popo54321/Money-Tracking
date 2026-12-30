@@ -24,7 +24,7 @@ Read this first. It is everything a new session needs to fix bugs or add feature
 
 ## What the app is
 
-- **What it does:** a personal money app for daily logging, offline first, in Thai baht with other currencies too. At month end it gives the numbers in the same order as the owner's yearly workbook.
+- **What it does:** a personal money app for daily logging, offline first, in Thai baht with other currencies too. Summary adds up any month, year or dates, and Household money adds up the whole family. (Month close and its Excel file went in 1.39.0: the owner no longer copies numbers into a workbook.)
 - **Android:** a Capacitor app (a web app wrapped as a real Android app). The APK comes from GitHub Releases.
 - **iPhone:** the same web app on GitHub Pages, added to the home screen.
 - **Data:** kept on the phone (IndexedDB through Dexie). Optional family sync goes through a small Cloudflare service.
@@ -39,7 +39,7 @@ Read this first. It is everything a new session needs to fix bugs or add feature
 | `src/screens/` | One file per screen. Main ones: `Home`, `Accounts`, `AccountDetail`, `AccountEdit`, `Entry` (add or edit income/spending/transfer), `Summary`, `Wealth` (investments, BTC, gold), `Family` (sharing), `Settings` |
 | `src/components/` | Shared pieces: `ui.tsx` (Sheet, Field, AmountField with calculator keypad, Seg, ToggleRow…), `Tour.tsx` (guided tours), `UnitsCost.tsx` (units, cost per unit, "＋ Add a buy") |
 | `src/ui/layout.ts`, `src/components/Panes.tsx`, `src/styles/newlayout.css` | How pages are arranged since 1.36.0: tabs on a phone, a sidebar and two columns on a computer, and the softer look. See "Pages and tabs" below |
-| `src/services/` | `sync.ts` (family sync), `autoUpdate.ts` and `updater.ts` (updates), `backup.ts`, `export.ts`, `prices.ts` (FX and BTC price), `demo.ts` (example-money tour) |
+| `src/services/` | `sync.ts` (family sync), `autoUpdate.ts` and `updater.ts` (updates), `backup.ts`, `export.ts`, `prices.ts` (FX and BTC price), `periodEnd.ts` (balances and charts in Summary), `demo.ts` (example-money tour) |
 | `src/state/` | `app.tsx` (app context: `useApp`, `useData`), `me.ts` (which phone am I, `canChangeAmounts`) |
 | `src/changelog.ts` | "What's new" list, newest first. **Every release adds an entry.** |
 | `src/sw-template.js` | iPhone offline service worker (filled in at build time by `vite.config.ts`) |
@@ -101,6 +101,7 @@ npm run build     # dist/
   - Shared accounts push your own entries and pull others' entries.
   - Entries from other phones carry `remoteAuthor` and are left out of summaries and limits.
   - Pushes go in batches of 10, because D1 allows about 50 queries per request.
+  - **Household money** (`domain/household.ts`, `services/household.ts`, `screens/Household.tsx`) adds up everyone's income and spending. It keeps a copy of the other phones' entries in a separate `money-tracking-household` database, fetched from the same family backups as Family view, never in this phone's own backups, and cleared on leaving. Each category is guessed into one of 11 shared types; choices made by hand are in `kv` under `householdTypes`, travel in the family backup, and the newest wins.
   - Family view (seeing another phone read-only) swaps `db` for a separate `money-tracking-view` database. Sync always uses `mainDb`.
 - **Investments:**
   - `investmentStatus` uses the average-cost method: money moved out takes out capital in the same share as value.

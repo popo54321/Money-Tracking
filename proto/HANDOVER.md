@@ -2,6 +2,8 @@
 
 **The owner tried it on 28 December 2026 and said yes. It has been the app's arrangement since 1.36.0**, and the softer look is a switch in Settings → Look that starts off. In this file "today's arrangement" means the one long page from before 1.36.0. This folder is kept for its checks, and for trying the next idea with made-up money.
 
+**Since 30 December 2026 the try-out shows Household money.** The bar switches between Family (two linked phones, answered by `proto/family.ts` inside the page), No family and Empty. The Today / New switch is gone from the bar; the checks still compare both arrangements.
+
 ## What the owner asked for
 
 "Is it to make money tracking look more friendly and easier to use? I want you to build a prototype for me to try and test. Also read the design principle espescially for complex app in Central memories."

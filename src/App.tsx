@@ -45,7 +45,7 @@ function named<P extends object = object>(load: () => Promise<Record<string, unk
 function preloadScreens() {
   for (const load of loaders) load().catch(() => undefined);
 }
-const MonthClose = named(() => import('./screens/MonthClose'), 'MonthClose');
+const Household = named(() => import('./screens/Household'), 'Household');
 const Budget = named(() => import('./screens/Budget'), 'Budget');
 const BillList = named(() => import('./screens/BillSplit'), 'BillList');
 const BillEdit = named<{ id: string }>(() => import('./screens/BillSplit'), 'BillEdit');
@@ -93,8 +93,8 @@ function Screen() {
       return <PaydayEdit />;
     case 'retire':
       return <Retire />;
-    case 'monthClose':
-      return <MonthClose />;
+    case 'household':
+      return <Household />;
     case 'budget':
       return <Budget />;
     case 'bills':

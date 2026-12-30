@@ -1,8 +1,8 @@
-// The numbers to copy into a spreadsheet at month end, in the order of the user's accounts and categories.
+// Summary's Balances and Charts: every account at the end of a period, in the user's order, and the months before it.
 import { accountValue, balancesByAccount, netWorth, walletsByAccount } from '../domain/balances';
-import { addMonthKey, monthEnd, monthStart, type MonthKey } from '../domain/dates';
+import { addMonthKey, monthEnd, monthStart, type ISODate, type MonthKey } from '../domain/dates';
 import { convert, withBtc, type RateTable } from '../domain/fx';
-import { summarise, type Summary } from '../domain/summary';
+import { summarise } from '../domain/summary';
 import type { Account, Category, Tx } from '../domain/types';
 import { isGoldAccount } from '../domain/wealth';
 import { db } from '../db/db';
@@ -10,17 +10,14 @@ import { getPriceCache } from '../db/repo';
 
 export interface CloseAccountRow {
   account: Account;
-  /** null when the account was added after this month */
+  /** null when the account was added after this day */
   balance: number | null;
   value: number | null;
   /** another currency held by a cash or top-up card (its own row) */
   wallet?: string;
 }
 
-export interface MonthCloseData {
-  month: MonthKey;
-  currency: string;
-  summary: Summary;
+export interface BalancesData {
   groups: { group: string; rows: CloseAccountRow[]; total: number }[];
   netWorth: number;
   btc: { amount: number; price?: number; priceDate?: string; value?: number; perAccount: { name: string; amount: number }[] };
@@ -45,18 +42,15 @@ async function ratesAt(
   };
 }
 
-export async function buildMonthClose(
-  month: MonthKey,
+export async function buildBalances(
+  end: ISODate,
   accounts: Account[],
-  categories: Category[],
   txs: Tx[],
   currency: string,
   currentRates: RateTable,
   /** the user's account groups in their order (orderGroups of accountGroupsOf) */
   groupOrder: string[] = [],
-): Promise<MonthCloseData> {
-  const end = monthEnd(month);
-  const summary = summarise(txs, categories, monthStart(month), end, currency, currentRates, true);
+): Promise<BalancesData> {
   const at = await ratesAt(end, currentRates);
   const visible = accounts.filter((a) => !a.archived).sort((a, b) => a.order - b.order);
   const balances = balancesByAccount(visible, txs, end);
@@ -109,9 +103,6 @@ export async function buildMonthClose(
       value: at.goldThb ? goldAmount * at.goldThb : undefined,
       perAccount: goldPer,
     },
-    month,
-    currency,
-    summary,
     groups,
     netWorth,
     btc: {

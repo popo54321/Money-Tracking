@@ -6,6 +6,7 @@ import type { Account, BillSplit, Category, Profile, Recurring, Trip, Tx } from 
 import type { Debt } from '../domain/debts';
 import type { Goal } from '../domain/goals';
 import { EXPENSE, INCOME, makeBudget, makeCategories } from '../db/seed';
+import type { HousePhone } from './household';
 import { closeView, currentView, mainDb, openView, type TableName } from '../db/db';
 
 export const DEMO_ID = 'demo';
@@ -392,6 +393,76 @@ export async function demoData(): Promise<Partial<Record<TableName, unknown[]>>>
 export async function openDemo(): Promise<void> {
   if (isDemo()) return;
   await openView({ deviceId: DEMO_ID, name: 'Example money (tour)', updatedAt: Date.now() }, await demoData());
+}
+
+/**
+ * The example household's second phone: Robin is paid in euros and sorts money in another way than Alex, as two people
+ * do. Six months of it, always the same numbers.
+ */
+export function demoHousehold(): HousePhone {
+  const today = todayISO();
+  const user = 'demo-robin';
+  const names: [string, string, 'income' | 'expense'][] = [
+    ['Freelance', 'Income', 'income'],
+    ['From Alex', 'Income', 'income'],
+    ['Homemade food', 'Food&drinks', 'expense'],
+    ['Eating out', 'Food&drinks', 'expense'],
+    ['Metro', 'Getting around', 'expense'],
+    ['Skincare', 'Me', 'expense'],
+    ['Cinema & concerts', 'Me', 'expense'],
+    ['Random stuff', 'Me', 'expense'],
+    ['Netflix', 'Monthly', 'expense'],
+  ];
+  const categories: Category[] = names.map(([name, group, kind], order) => ({
+    id: `robin-${order}`,
+    profileId: user,
+    kind,
+    name,
+    group,
+    order,
+    archived: false,
+  }));
+  const txs: Tx[] = [];
+  const add = (daysAgo: number, cat: string, amount: number, note: string) => {
+    const c = categories.find((x) => x.name === cat)!;
+    const at = Date.now() - daysAgo * 86400000;
+    txs.push({
+      id: `robin-t${txs.length}`,
+      profileId: user,
+      date: addDays(today, -daysAgo),
+      kind: c.kind,
+      accountId: 'robin-bank',
+      amount,
+      categoryId: c.id,
+      note,
+      value: amount,
+      valueCurrency: 'EUR',
+      createdAt: at,
+      updatedAt: at,
+    });
+  };
+  for (let d = 0; d < 185; d++) {
+    if (d % 3 === 0) add(d, 'Homemade food', 9 + ((d * 7) % 23), ['Market', 'Supermarket', 'Bakery'][d % 9 ? (d % 9) / 3 : 0]);
+    if (d % 8 === 1) add(d, 'Eating out', 8 + ((d * 5) % 19), d % 16 === 1 ? 'Bubble tea' : 'Pizza');
+    if (d % 7 === 2) add(d, 'Metro', 6, 'Tickets');
+    if (d % 30 === 4) add(d, 'Skincare', 24, 'Sun cream');
+    if (d % 30 === 9) add(d, 'Cinema & concerts', 18 + (d % 4) * 9, 'Tickets');
+    if (d % 30 === 12) add(d, 'Random stuff', 31, 'Bits and pieces');
+    const date = addDays(today, -d);
+    if (date.endsWith('-02')) add(d, 'Netflix', 13.99, 'Netflix');
+    if (date.endsWith('-05')) add(d, 'Freelance', 1150, 'Design work');
+    if (date.endsWith('-06')) add(d, 'From Alex', 60, 'For the shopping');
+  }
+  return {
+    deviceId: 'demo-robin',
+    name: 'Robin’s phone',
+    joinedAt: 1,
+    updatedAt: Date.now() - 2 * 3600000,
+    profiles: [{ id: user, name: 'Robin (example)', emoji: '🐱', order: 0 }],
+    categories,
+    txs,
+    choices: { 'robin-1': { t: 'between', at: 1 } },
+  };
 }
 
 /** Back to this phone's own money. */
