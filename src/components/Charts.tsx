@@ -1,4 +1,5 @@
-// Two small charts for Month close: income against spending (bars) and net worth over time (line).
+// Small charts: income against spending (bars) and net worth over time (line) for Summary, and spending by person
+// (stacked bars) for Household money.
 // Plain SVG; tap a month to see its numbers. Colours are the two validated chart colours (--series-1/2).
 import { useState } from 'react';
 import { fmtMonth, type MonthKey } from '../domain/dates';
@@ -187,6 +188,96 @@ export function NetWorthChart({ data, currency }: { data: LineMonth[]; currency:
             )}
           </g>
         ))}
+      </svg>
+    </div>
+  );
+}
+
+export interface StackMonth {
+  month: MonthKey;
+  income: number;
+  parts: { id: string; value: number }[];
+}
+
+/** Each month's spending, with everyone's part on top of the next. */
+export function StackedMonths({
+  data,
+  people,
+  fmt,
+  start,
+}: {
+  data: StackMonth[];
+  people: { id: string; name: string; colour: string }[];
+  fmt: (v: number) => string;
+  /** the month picked at first (the last one if unset) */
+  start?: MonthKey;
+}) {
+  const [sel, setSel] = useState(() => {
+    const i = data.findIndex((d) => d.month === start);
+    return i < 0 ? data.length - 1 : i;
+  });
+  const sum = (d: StackMonth) => d.parts.reduce((s, p) => s + p.value, 0);
+  const top = niceTop(Math.max(0, ...data.map((d) => d.parts.reduce((s, p) => s + Math.max(0, p.value), 0))));
+  const slot = plotW / data.length;
+  const bw = Math.min(26, slot - 8);
+  const cur = data[sel];
+  return (
+    <div className="viz">
+      <div className="viz-head wrap">
+        {people.map((p) => (
+          <span key={p.id} className="viz-key">
+            <i style={{ background: p.colour }} /> {p.name}
+          </span>
+        ))}
+      </div>
+      {cur && (
+        <div className="viz-tip">
+          <b>{fmtMonth(cur.month)}</b> · {fmt(sum(cur))}
+          {people.length > 1 &&
+            people.map((p) => ` · ${p.name} ${fmt(cur.parts.find((x) => x.id === p.id)?.value ?? 0)}`).join('')}
+        </div>
+      )}
+      <svg viewBox={`0 0 ${W} ${H}`} role="img" aria-label="Household spending for each month, by person">
+        <Grid top={top} />
+        {data.map((d, i) => {
+          const x = PAD.l + i * slot + (slot - bw) / 2;
+          let y = PAD.t + plotH;
+          const parts = people
+            .map((p) => ({ p, h: (Math.max(0, d.parts.find((x) => x.id === p.id)?.value ?? 0) / top) * plotH }))
+            .filter((r) => r.h > 0.3);
+          return (
+            <g key={d.month} className={i === sel ? 'on' : ''}>
+              {parts.map(({ p, h }, k) => {
+                y -= h;
+                // a small gap keeps neighbours apart; only the top part is rounded
+                const last = k === parts.length - 1;
+                const height = last ? h : Math.max(0.5, h - 2);
+                const at = last ? y : y + 2;
+                return last ? (
+                  <path key={p.id} className="part" style={{ fill: p.colour }} d={barPath(x, at, bw, height)} />
+                ) : (
+                  <rect key={p.id} className="part" style={{ fill: p.colour }} x={x} y={at} width={bw} height={height} />
+                );
+              })}
+              <text className="viz-x" x={PAD.l + i * slot + slot / 2} y={H - 6} textAnchor="middle">
+                {shortMonth(d.month)}
+              </text>
+              <rect
+                className="viz-hit"
+                x={PAD.l + i * slot}
+                y={PAD.t}
+                width={slot}
+                height={plotH + PAD.b}
+                onClick={() => setSel(i)}
+                onPointerEnter={() => setSel(i)}
+              >
+                <title>
+                  {fmtMonth(d.month)}: {fmt(sum(d))}
+                </title>
+              </rect>
+            </g>
+          );
+        })}
       </svg>
     </div>
   );

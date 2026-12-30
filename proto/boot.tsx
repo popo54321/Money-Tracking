@@ -11,9 +11,12 @@ import App from '../src/App';
 import { mainDb } from '../src/db/db';
 import { updateSettings } from '../src/db/repo';
 import { showPresses } from '../src/services/press';
-import { layoutState, setLayout, setNarrowOnly, useLayoutState, type LayoutId } from '../src/ui/layout';
+import { layoutState, setLayout, setNarrowOnly, useLayoutState } from '../src/ui/layout';
+import { answerFamily } from './family';
 import { seed, type Who } from './seed';
 
+/** change it when the made-up money changes */
+const SEED = 'household';
 const get = (k: string) => localStorage.getItem(k);
 
 let root: ReturnType<typeof createRoot> | null = null;
@@ -24,13 +27,8 @@ function show() {
 }
 
 function Bar() {
-  const { layout, narrowOnly, soft } = useLayoutState();
+  const { narrowOnly, soft } = useLayoutState();
   const [who, setWho] = useState<Who>((get('mt-proto.who') as Who) ?? 'busy');
-  const pick = (l: LayoutId) => {
-    localStorage.setItem('mt-proto.layout', l);
-    setLayout(l);
-    window.scrollTo(0, 0);
-  };
   const soften = () => void updateSettings({ softLook: !soft });
   const start = async (w: Who) => {
     localStorage.setItem('mt-proto.who', w);
@@ -45,28 +43,23 @@ function Bar() {
   return (
     <div className="pbar" role="toolbar" aria-label="Try-out controls">
       <div className="pseg">
-        <button aria-pressed={layout === 'old'} onClick={() => pick('old')}>
-          Today
-        </button>
-        <button aria-pressed={layout === 'new'} onClick={() => pick('new')}>
-          New
-        </button>
-      </div>
-      <div className="pseg">
         <button aria-pressed={who === 'busy'} onClick={() => start('busy')}>
-          Full
+          Family
+        </button>
+        <button aria-pressed={who === 'alone'} onClick={() => start('alone')}>
+          No family
         </button>
         <button aria-pressed={who === 'new'} onClick={() => start('new')}>
           Empty
         </button>
       </div>
-      <button aria-pressed={soft} className="psoft" disabled={layout === 'old'} onClick={soften}>
+      <button aria-pressed={soft} className="psoft" onClick={soften}>
         Softer look
       </button>
       <button className="pwide" aria-pressed={narrowOnly} onClick={() => setNarrowOnly(!layoutState().narrowOnly)}>
         Phone layout
       </button>
-      <span className="pnote">Made-up money. Change anything; Full puts it all back.</span>
+      <span className="pnote">Made-up money. Change anything; Family puts it all back.</span>
     </div>
   );
 }
@@ -86,8 +79,14 @@ function keepTheme() {
 
 export async function boot() {
   showPresses();
-  if ((await mainDb.profiles.count()) === 0) await seed('busy');
-  setLayout((get('mt-proto.layout') as LayoutId) ?? 'new');
+  // an earlier try-out's money, kept by this browser, has no family in it: start again once
+  if (get('mt-proto.seed') !== SEED || (await mainDb.profiles.count()) === 0) {
+    localStorage.setItem('mt-proto.who', 'busy');
+    await seed('busy');
+    localStorage.setItem('mt-proto.seed', SEED);
+  }
+  setLayout('new');
+  answerFamily();
   createRoot(document.getElementById('protobar')!).render(<Bar />);
   keepTheme();
   show();

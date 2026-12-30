@@ -11,6 +11,17 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.39.0',
+    date: '2026-12-30',
+    title: 'Household money',
+    notes: [
+      'Summary → Household money adds up everyone in your family: a chart of who spent, a chart of what it went on, and the last 6 months. Tap a person or a type to see the entries behind it.',
+      'You don’t need the same categories. The app sorts “Foods” and “Homemade food” together by their names, and anything it can’t place waits under Other for you to sort. Your own categories don’t change.',
+      'Money you send each other can be marked “Between us”, so it isn’t counted as income or spending. Other currencies use the rate saved closest to each day.',
+      'It takes the place of Month close, which repeated Summary. Its balances and charts are now tabs in Summary, for any month, year or dates. The Excel and CSV buttons are gone; Settings still exports every entry.',
+    ],
+  },
+  {
     version: '1.38.1',
     date: '2026-12-29',
     title: 'No units needed when you log a buy',

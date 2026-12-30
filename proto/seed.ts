@@ -1,18 +1,21 @@
 // Made-up money for the try-out: the tour's example person, plus three months of everyday entries, more accounts and
 // a second person, so long lists and full months can be judged. "Someone new" starts with nothing.
 import { demoData } from '../src/services/demo';
+import { forgetHousehold } from '../src/services/household';
+import { FAMILY_LINK } from './family';
 import { mainDb as db, TABLES } from '../src/db/db';
 import { createProfile, DEFAULT_SETTINGS, ensureSeeded } from '../src/db/seed';
 import { addDays, todayISO } from '../src/domain/dates';
 import type { Account, Category, Profile, Recurring, Tx } from '../src/domain/types';
 
-export type Who = 'busy' | 'new';
+export type Who = 'busy' | 'alone' | 'new';
 
 export async function seed(who: Who): Promise<void> {
   await db.transaction('rw', db.tables, async () => {
     for (const t of TABLES) await db.table(t).clear();
   });
   const settings = { ...DEFAULT_SETTINGS, theme: 'light' as const };
+  await forgetHousehold();
   if (who === 'new') {
     await ensureSeeded();
     await db.kv.put({ key: 'settings', value: { ...settings, guideSeen: true } });
@@ -152,6 +155,8 @@ export async function seed(who: Who): Promise<void> {
   await db.transaction('rw', db.tables, async () => {
     for (const t of TABLES) if (d[t]?.length) await db.table(t).bulkPut(d[t]!);
   });
+  // Robin's phone is linked (proto/family.ts answers for the sharing service)
+  if (who === 'busy') await db.kv.put({ key: 'syncLink', value: FAMILY_LINK });
   const sam = await createProfile('Sam');
   await db.kv.put({ key: 'protoOther', value: sam.id });
 }

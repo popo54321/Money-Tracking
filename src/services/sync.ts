@@ -3,6 +3,7 @@
 // sync, backups and recovery always work on this phone's own data, even while viewing another phone
 import { mainDb as db } from '../db/db';
 import type { Account, Tx } from '../domain/types';
+import { forgetHousehold } from './household';
 
 export const SYNC_URL: string =
   (import.meta.env.VITE_SYNC_URL as string | undefined) || 'https://money-tracking-sync.r-artikhun.workers.dev';
@@ -428,6 +429,7 @@ async function pull(link: SyncLink, st: SyncState): Promise<void> {
 
 /** This phone was removed (or the family ended): shared accounts from others and their entries go. */
 async function forgetShared(): Promise<void> {
+  await forgetHousehold().catch(() => undefined);
   await db.transaction('rw', [db.accounts, db.txs, db.kv], async () => {
     const accs = await db.accounts.toArray();
     for (const a of accs) {
@@ -491,6 +493,11 @@ const BACKUP_EVERY = 6 * 60 * 60 * 1000;
 /** after a change, the family's copy (and Family view) follows within a few minutes */
 const BACKUP_AFTER_CHANGE = 3 * 60 * 1000;
 let changedSinceBackup = true;
+/** Something the family's copy should have was changed outside the watched tables. */
+export function backupSoon(): void {
+  changedSinceBackup = true;
+  syncSoon();
+}
 const PART = 1_000_000;
 
 async function toBase64(bytes: Uint8Array): Promise<string> {
@@ -580,13 +587,19 @@ export async function recoverPhone(code: string): Promise<number | null> {
 
 // ---------- Family view ----------
 
-/** Open another phone's whole money, read-only (from its latest family backup). */
-export async function viewPhone(deviceId: string): Promise<void> {
+/** Another phone's latest family backup, if this phone may see it. */
+export async function fetchPhone(deviceId: string) {
   const r = await authed<{ name: string; parts: string[]; updatedAt: number }>(`/view/${deviceId}`);
   const { parseBackup } = await import('./backup');
   const b = parseBackup(await unpackBackup(r.parts));
+  return { name: r.name, updatedAt: r.updatedAt, data: b.data };
+}
+
+/** Open another phone's whole money, read-only (from its latest family backup). */
+export async function viewPhone(deviceId: string): Promise<void> {
+  const r = await fetchPhone(deviceId);
   const { openView } = await import('../db/db');
-  await openView({ deviceId, name: r.name, updatedAt: r.updatedAt }, b.data);
+  await openView({ deviceId, name: r.name, updatedAt: r.updatedAt }, r.data);
 }
 
 /** The family's owner: which phones may see `deviceId`'s money (null = everyone). */

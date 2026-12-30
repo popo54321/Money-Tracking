@@ -97,7 +97,7 @@ const tile = async (n: string) => {
   await press(q(`[data-tour="tile-${n}"]`), `tile ${n}`);
 };
 const row = (re: RegExp) => press(byText('.app .row', re), String(re));
-const TILES = 'recurring bills trips debts budget goals wealth monthClose convert entries categories settings'.split(' ');
+const TILES = 'recurring bills trips debts budget goals wealth household convert entries categories settings'.split(' ');
 
 /** Every page: how a person gets there. `busy` pages need the made-up entries. */
 export const PAGES: Record<string, { go: () => Promise<void>; busy?: boolean }> = {

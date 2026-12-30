@@ -6,6 +6,6 @@ export default async (p,snap)=>{
  const row=p.locator('.row:has-text("Kbank")').first(); if(await row.count()){await row.click(); await snap('account'); await tab('accounts');
   await p.click('.row:has-text("Visa card")'); await snap('card'); await tab('accounts');}
  await tab('summary'); await snap('summary');
- for (const k of ['recurring','bills','trips','debts','budget','goals','wealth','monthClose','convert','entries','categories','settings']){
+ for (const k of ['recurring','bills','trips','debts','budget','goals','wealth','household','convert','entries','categories','settings']){
   await tab('more'); if(k==='recurring')await snap('more'); await p.click(`[data-tour="tile-${k}"]`); await snap(k);}
 };

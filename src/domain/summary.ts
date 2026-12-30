@@ -44,7 +44,6 @@ export function summarise(
   to: ISODate,
   target: string,
   rates: RateTable,
-  includeEmpty = false,
 ): Summary {
   const catById = new Map(categories.map((c) => [c.id, c]));
   type Acc = { total: number; count: number; back: number };
@@ -77,9 +76,7 @@ export function summarise(
     return { category: c, name: c ? c.name : 'Uncategorised', total: x.total, count: x.count, back: x.back };
   };
 
-  const incomeCats = ordered
-    .filter((c) => c.kind === 'income' && (includeEmpty ? !c.archived || incomeTotals.has(c.id) : incomeTotals.has(c.id)))
-    .map((c) => line(c, incomeTotals));
+  const incomeCats = ordered.filter((c) => c.kind === 'income' && incomeTotals.has(c.id)).map((c) => line(c, incomeTotals));
   if (incomeTotals.has('')) incomeCats.push(line(null, incomeTotals));
 
   const groupNames = [...EXPENSE_GROUPS];
@@ -87,12 +84,7 @@ export function summarise(
   const groups: GroupLine[] = groupNames
     .map((g) => {
       const cats = ordered
-        .filter(
-          (c) =>
-            c.kind === 'expense' &&
-            c.group === g &&
-            (includeEmpty ? !c.archived || expenseTotals.has(c.id) : expenseTotals.has(c.id)),
-        )
+        .filter((c) => c.kind === 'expense' && c.group === g && expenseTotals.has(c.id))
         .map((c) => line(c, expenseTotals));
       return { group: g, total: sum(cats.map((c) => c.total)), back: sum(cats.map((c) => c.back)), cats };
     })

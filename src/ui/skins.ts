@@ -6,7 +6,7 @@ export type TileKey =
   | 'convert'
   | 'entries'
   | 'recurring'
-  | 'monthClose'
+  | 'household'
   | 'retire'
   | 'guide'
   | 'budget'
@@ -59,7 +59,7 @@ const QUEENBEE: SkinDef = {
     convert: '💱',
     entries: '🔎',
     recurring: '🔁',
-    monthClose: '📋',
+    household: '🏡',
     retire: '🔭',
     guide: '📖',
     budget: '📋',
@@ -120,7 +120,7 @@ const FANTASY: SkinDef = {
     convert: '💱',
     entries: '🔎',
     recurring: '🌙',
-    monthClose: '📖',
+    household: '🏡',
     retire: '🔭',
     guide: '📖',
     budget: '📜',
@@ -181,7 +181,7 @@ const DINO: SkinDef = {
     convert: '💱',
     entries: '🔎',
     recurring: '🔁',
-    monthClose: '🦴',
+    household: '🏡',
     retire: '🔭',
     guide: '📖',
     budget: '🦖',
@@ -231,7 +231,7 @@ const WILDLIFE: SkinDef = {
     convert: '💱',
     entries: '🔎',
     recurring: '🔁',
-    monthClose: '📋',
+    household: '🏡',
     retire: '🔭',
     guide: '📖',
     budget: '🗺️',
@@ -281,7 +281,7 @@ const SPACE: SkinDef = {
     convert: '💱',
     entries: '🔎',
     recurring: '🔁',
-    monthClose: '📋',
+    household: '🏡',
     retire: '🔭',
     guide: '📖',
     budget: '🗺️',
@@ -331,7 +331,7 @@ const FINANCIAL: SkinDef = {
     convert: '⇄',
     entries: '⌕',
     recurring: '↻',
-    monthClose: '≡',
+    household: '⌂',
     retire: '↗',
     guide: '?',
     budget: '◫',

@@ -1440,7 +1440,7 @@ button.pill {
   font-weight: 600;
 }
 
-/* ---------- charts (Month close) ---------- */
+/* ---------- charts ---------- */
 .viz {
   --series-1: #2a78d6;
   --series-2: #eb6834;
@@ -1569,33 +1569,8 @@ button.pill {
   grid-column: 1 / -1;
 }
 
-/* Month close: each category's share of the total */
 .copy-row .grow {
   min-width: 0;
-}
-.share-bar {
-  display: block;
-  height: 4px;
-  border-radius: 999px;
-  background: var(--bg2);
-  margin-top: 4px;
-  overflow: hidden;
-}
-.share-bar i {
-  display: block;
-  height: 100%;
-  border-radius: 999px;
-  background: var(--pink-ink);
-  opacity: 0.55;
-}
-.share-bar.in i {
-  background: var(--mint-ink);
-}
-.copy-row .pct {
-  font-size: 12px;
-  font-weight: 700;
-  color: var(--muted);
-  white-space: nowrap;
 }
 
 /* bill split: the tip on its own, easy to see */
@@ -2060,4 +2035,145 @@ button.row.is-pressed {
   flex-wrap: wrap;
   gap: 6px;
   padding: 0 4px 4px 56px;
+}
+
+/* ---------- Household money ---------- */
+/* eight chart colours checked for colour blindness in this order, then greys */
+:root {
+  --h1: #257de0;
+  --h2: #f47230;
+  --h3: #00b894;
+  --h4: #f2a600;
+  --h5: #ee7fac;
+  --h6: #008a17;
+  --h7: #6a4ce2;
+  --h8: #ec4647;
+  --h9: #7d8794;
+  --h10: #a9b0ba;
+  --h11: #5a626d;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme='light']) {
+    --h1: #338ced;
+    --h2: #e76624;
+    --h3: #00a888;
+    --h4: #d28e05;
+    --h5: #e24d8b;
+    --h6: #0aac23;
+    --h7: #9887ef;
+    --h8: #eb6263;
+    --h9: #8b939e;
+    --h10: #6b727c;
+    --h11: #aeb4bd;
+  }
+}
+:root[data-theme='dark'] {
+  --h1: #338ced;
+  --h2: #e76624;
+  --h3: #00a888;
+  --h4: #d28e05;
+  --h5: #e24d8b;
+  --h6: #0aac23;
+  --h7: #9887ef;
+  --h8: #eb6263;
+  --h9: #8b939e;
+  --h10: #6b727c;
+  --h11: #aeb4bd;
+}
+.donut {
+  position: relative;
+  width: min(236px, 66vw);
+  margin: 14px auto 16px;
+}
+.donut svg {
+  display: block;
+  width: 100%;
+}
+.donut g {
+  cursor: pointer;
+}
+.donut path {
+  stroke: var(--bg);
+  stroke-width: 2;
+}
+.donut g.dim {
+  opacity: 0.45;
+}
+.donut .mark {
+  fill: var(--card);
+}
+.donut text {
+  fill: var(--ink);
+  font-size: 11px;
+  font-weight: 800;
+  font-family: inherit;
+  pointer-events: none;
+}
+.donut-mid {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  pointer-events: none;
+}
+.donut-mid b {
+  font-size: 18px;
+}
+.swatch {
+  display: inline-block;
+  flex: none;
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  vertical-align: -2px;
+}
+.house-fresh {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin: 4px 0 8px;
+}
+.house-fresh .btn {
+  flex: none;
+}
+.house-unsorted {
+  width: 100%;
+  text-align: left;
+  font: inherit;
+  color: inherit;
+  border: none;
+}
+.house-cat + .house-cat {
+  border-top: 1px solid var(--line);
+}
+.house-cat > .row {
+  border-bottom: none;
+}
+.house-entries {
+  padding: 0 14px 12px;
+  display: grid;
+  gap: 9px;
+}
+.house-entries .between > span:first-child {
+  min-width: 0;
+}
+.house-sub {
+  padding: 10px 6px 6px;
+}
+.house-select {
+  width: 158px;
+  flex: none;
+}
+.house-sort {
+  cursor: default;
+}
+.viz-head.wrap {
+  flex-wrap: wrap;
+}
+.viz g:not(.on) > .part {
+  opacity: 0.7;
 }

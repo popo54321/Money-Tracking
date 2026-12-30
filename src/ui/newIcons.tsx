@@ -14,7 +14,7 @@ export const TOOL_PICTURES: Record<TileKey, string> = {
   convert: '💱',
   entries: '🔎',
   recurring: '🔁',
-  monthClose: '📋',
+  household: '🏡',
   retire: '🔭',
   guide: '💡',
   budget: '🧭',

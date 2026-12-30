@@ -48,7 +48,7 @@ test.runIf(STEP === 'open')('open it', { timeout: 100000 }, async () => {
     await press(q(`[data-tour="tab-${t}"]`));
     note(t);
   }
-  for (const k of 'recurring bills trips debts budget goals wealth monthClose convert entries categories settings'.split(' ')) {
+  for (const k of 'recurring bills trips debts budget goals wealth household convert entries categories settings'.split(' ')) {
     await press(q('[data-tour="tab-more"]'));
     await press(q(`[data-tour="tile-${k}"]`));
     note(k);
