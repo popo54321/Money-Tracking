@@ -30,7 +30,7 @@ As of 29 December 2026:
 
 Newest first. Every pull request or push adds an entry here, with what was asked, added, changed, removed and kept, the decisions and their reasons, and what was and wasn't checked.
 
-### 2026-12-30: Household money (1.39.0, waiting for the owner's yes to the try-out)
+### 2026-12-30: Household money (1.39.0)
 
 - **Asked for:** a summary of the whole household's money, with charts by person and by category as well as the list, that works even when two people log differently. He also asked whether Month close was redundant, and said its Excel export isn't needed any more.
 - **Found:** Month close's income and spending lists were the same sums as Summary. Its balances at a past date and its two charts were nowhere else.
@@ -44,6 +44,7 @@ Newest first. Every pull request or push adds an entry here, with what was asked
   - Household net worth is left out (owner).
   - Money sent to each other is left out only when someone marks the category "Between us". The app can't tell it from a gift or pay.
   - The page follows "Who can see", and says whose money is missing and why.
+- **Design:** the owner tried it with made-up money and said yes on 30 December 2026.
 - **Checked:** the type check, formatting, all tests (17 new) and the build. In a browser with made-up money, at 393, 340 and 1,280 px wide: with a family, without one and as a new person; sorting a category; the tour step; dark mode. **Not checked:** two real phones, and a family of more than two.
 
 ### 2026-12-29: Technical work never waits for Po
