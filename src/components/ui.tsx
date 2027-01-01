@@ -650,7 +650,7 @@ export function AccountPickerButton({
   return (
     <>
       <button type="button" className={`amount-field ${a ? '' : 'is-empty'}`} onClick={() => setOpen(true)}>
-        <span className="hstack" style={{ minWidth: 0 }}>
+        <span className="hstack" style={{ minWidth: 0, overflowWrap: 'anywhere' }}>
           {a ? (
             <>
               <span>{accountEmoji(a.type)}</span>

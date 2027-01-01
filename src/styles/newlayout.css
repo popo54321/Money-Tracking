@@ -8,7 +8,7 @@
   z-index: 15;
   display: flex;
   gap: 4px;
-  margin: 14px -6px 14px;
+  margin: 14px 0;
   padding: 4px;
   overflow-x: auto;
   scrollbar-width: none;

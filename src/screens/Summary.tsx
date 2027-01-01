@@ -56,19 +56,29 @@ export function Summary() {
     }
   }
   const hasPrev = !!ps && (ps.income.total !== 0 || ps.expense.total !== 0);
-  const delta = (now: number, before: number | undefined, kind: 'income' | 'expense') => {
+  const delta = (now: number, before: number | undefined, kind: 'income' | 'expense', dot = '· ') => {
     if (!hasPrev) return null;
     const b = before ?? 0;
     const diff = now - b;
-    if (Math.abs(diff) < 0.005) return <span className="delta same"> · same as {prevRange!.label}</span>;
+    if (Math.abs(diff) < 0.005)
+      return (
+        <span className="delta same">
+          {' '}
+          {dot}same as {prevRange!.label}
+        </span>
+      );
     const good = kind === 'income' ? diff > 0 : diff < 0;
     const pct = b > 0 ? ` (${Math.round((Math.abs(diff) / b) * 100)}%)` : '';
+    // the space stays outside, so the whole change can move to a second line
     return (
-      <span className={`delta ${good ? 'good' : 'bad'}`}>
+      <>
         {' '}
-        · {diff > 0 ? '▲' : '▼'} {fmtMoney(Math.abs(diff), currency, { compact: true })}
-        {pct}
-      </span>
+        <span className={`delta ${good ? 'good' : 'bad'}`}>
+          {dot}
+          {diff > 0 ? '▲' : '▼'} {fmtMoney(Math.abs(diff), currency, { compact: true })}
+          {pct}
+        </span>
+      </>
     );
   };
   // spending groups in the order chosen on the Categories page
@@ -143,7 +153,7 @@ export function Summary() {
             </button>
           </div>
         ) : (
-          <div className="grid2 mt">
+          <div className="grid2 mt mb">
             <input type="date" value={from} onChange={(e) => setFrom(e.target.value || from)} aria-label="From" />
             <input type="date" value={to} onChange={(e) => setTo(e.target.value || to)} aria-label="To" />
           </div>
@@ -170,7 +180,7 @@ export function Summary() {
         </div>
         {hasPrev && (
           <div className="tiny muted center mb">
-            ▲ ▼ compared with all of {prevRange!.label}: spending {delta(s.expense.total, ps!.expense.total, 'expense')}
+            ▲ ▼ compared with all of {prevRange!.label}: spending {delta(s.expense.total, ps!.expense.total, 'expense', '')}
           </div>
         )}
         {s.unconverted > 0 && (
@@ -217,7 +227,7 @@ export function Summary() {
                         <span className="bold small">
                           {groupEmoji(g.group)} {g.group}
                         </span>
-                        <span className="bold small">
+                        <span className="bold small right">
                           {fmtMoney(g.total, currency)}
                           {delta(g.total, prevGroup.get(g.group), 'expense')}
                         </span>

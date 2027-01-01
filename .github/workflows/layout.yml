@@ -1,0 +1,31 @@
+name: Layout check
+
+# Opens every page in a browser and fails when things overlap, touch, get cut off or leave the screen.
+on:
+  pull_request:
+    paths-ignore: ['**.md']
+  push:
+    branches: [main]
+    paths-ignore: ['**.md']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  layout:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      # the runner has Chrome already
+      - run: CHROME="$(which google-chrome)" PICS=layout-pictures npm run check:layout
+      - if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: layout-pictures
+          path: layout-pictures

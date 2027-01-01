@@ -1031,7 +1031,7 @@ function OrderButtons({ id }: { id: string }) {
       <button className="btn sm ghost" onClick={() => move(-1)}>
         ▲ up
       </button>
-      <button className="btn sm ghost" onClick={() => move(1)}>
+      <button className="btn sm ghost" style={{ marginLeft: 10 }} onClick={() => move(1)}>
         ▼ down
       </button>
     </>

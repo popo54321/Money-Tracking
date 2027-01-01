@@ -56,6 +56,7 @@ npm ci
 npm run dev       # http://localhost:5173
 npm run check     # type check + formatting check + all tests (must pass before every push)
 npm run format    # fix formatting (Prettier)
+npm run check:layout  # opens every page in Chromium: nothing may overlap, touch, be cut off or leave the screen
 npm run build     # dist/
 ```
 
@@ -63,7 +64,7 @@ npm run build     # dist/
 
 1. Add an entry at the **top** of `CHANGELOG` in `src/changelog.ts`: version, date, title, plain-English notes. A test checks that the newest entry's version equals `package.json`'s.
 2. Raise `version` in `package.json` (patch for fixes, minor for features).
-3. Run `npm run check` and `npm run build`. For screen changes, try it in Chromium with Playwright at phone size (393 × 851) and look for page errors.
+3. Run `npm run check` and `npm run build`. For screen changes, run `npm run check:layout` too (about a minute; it must find 0 faults, and `POPUPS=1` adds the pop-ups), then try it in Chromium with Playwright at phone size (393 × 851) and look for page errors.
 4. Commit on the session's branch.
 5. Before pushing, merge `origin/main` in.
    - Earlier PRs were squash-merged, so conflicts in files you also changed are normal. Keep your branch's version (`git checkout --ours <file>`).
