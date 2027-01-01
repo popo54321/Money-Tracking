@@ -17,7 +17,7 @@ Money Tracking is a personal money app for a phone. You log spending, income and
 
 As of 29 December 2026:
 
-- **Version:** 1.39.1, released 1 January 2027.
+- **Version:** 1.39.2, released 1 January 2027.
 - **Unmerged work:** none. All pull requests were merged. Six old branches remain on GitHub, but their work is already in `main`.
 - **Issues and review comments:** none on GitHub.
 - **Known problems and gaps:**
@@ -29,6 +29,16 @@ As of 29 December 2026:
 ## Latest changes
 
 Newest first. Every pull request or push adds an entry here, with what was asked, added, changed, removed and kept, the decisions and their reasons, and what was and wasn't checked.
+
+### 2027-01-01: Correcting a balance on an earlier day (1.39.2)
+
+- **Asked for:** he spent money on the 5th, corrected the balance on the 10th, and logged the difference as income on the 3rd. "Somehow the overall sum of the account gonna come out wrong".
+- **Found:** the page showed the right difference, but saving worked it out again from the balance on the chosen day, so entries between that day and today were missed. It did the same for spending, plain adjustments, other currencies in an account, and the value typed before money moves in an owned-together account.
+- **Changed:** the difference is always worked out from today's balance; the chosen day only says where it is logged. The date box no longer takes a day after today, and says that today's total will be the one typed.
+- **Removed:** nothing.
+- **Kept:** corrections saved earlier keep their amounts. The app can't tell which of them are wrong, so What's new says how to put one right.
+- **Checked:** new tests for income, an adjustment and another currency, which failed before the fix; the same steps in the try-out in a browser.
+- **Not checked:** a real phone.
 
 ### 2027-01-01: Nothing on top of anything else (1.39.1)
 

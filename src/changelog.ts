@@ -11,6 +11,15 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.39.2',
+    date: '2027-01-01',
+    title: 'Correcting a balance on an earlier day',
+    notes: [
+      'When you changed an account’s balance and logged the difference on an earlier day, anything you had spent or received since that day was missed, so the total came out wrong. Now today’s total is always the one you typed.',
+      'A correction saved this way before today keeps its old amount. If an account looks wrong, delete that entry and set the balance again.',
+    ],
+  },
+  {
     version: '1.39.1',
     date: '2027-01-01',
     title: 'Nothing on top of anything else',

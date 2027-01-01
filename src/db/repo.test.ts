@@ -98,11 +98,46 @@ describe('set new balance', () => {
       newBalance: 1100,
       mode: 'adjust',
       date: '2026-11-03',
+      today: '2026-11-03',
       rates,
       defaultCurrency: 'THB',
     });
     const txs = await db.txs.toArray();
     expect(balanceOf(bank, txs, '2026-11-03')).toBe(1100);
+  });
+  // spent 500 on the 5th; on the 10th the bank shows 1,000 more than the app, because income on the 3rd was never logged
+  const late = async (mode: 'log' | 'adjust', now: number, pocket?: string) => {
+    const { saveTx } = await import('./repo');
+    const account: Account = { ...bank, type: 'cash', wallets: ['JPY'] };
+    await db.accounts.put(account);
+    await saveTx({ ...draft('2026-11-05'), amount: 500, pocket }, rates, 'THB');
+    await setAccountBalance({
+      account,
+      newBalance: now + 1000,
+      mode,
+      pocket,
+      date: '2026-11-03',
+      today: '2026-11-10',
+      rates,
+      defaultCurrency: 'THB',
+    });
+    const txs = await db.txs.toArray();
+    const added = txs.find((t) => t.date === '2026-11-03')!;
+    return { account, txs, added };
+  };
+  it('a difference logged on an earlier day still gives the total typed', async () => {
+    const r = await late('log', bank.openingBalance - 500);
+    expect([r.added.kind, r.added.amount]).toEqual(['income', 1000]);
+    expect(balanceOf(r.account, r.txs, '2026-11-10')).toBe(bank.openingBalance + 500);
+  });
+  it('the same for an adjustment', async () => {
+    const r = await late('adjust', bank.openingBalance - 500);
+    expect([r.added.kind, r.added.amount]).toEqual(['adjust', 1000]);
+    expect(balanceOf(r.account, r.txs, '2026-11-10')).toBe(bank.openingBalance + 500);
+  });
+  it('and for another currency in the account', async () => {
+    const r = await late('log', -500, 'JPY');
+    expect([r.added.kind, r.added.amount, r.added.pocket]).toEqual(['income', 1000, 'JPY']);
   });
 });
 
@@ -369,6 +404,7 @@ describe('wallets and move fees', () => {
       newBalance: 5000,
       mode: 'opening',
       date: '2026-11-10',
+      today: '2026-11-10',
       rates,
       defaultCurrency: 'THB',
     });

@@ -64,7 +64,9 @@ export function BalanceSheet({
       newBalance,
       mode,
       categoryId,
-      date,
+      // a total seen now can't come from a day that hasn't come yet
+      date: date > today ? today : date,
+      today,
       rates,
       defaultCurrency: currency,
       pocket: isMain ? undefined : wallet,
@@ -144,15 +146,15 @@ export function BalanceSheet({
           </div>
           {mode === 'log' && (
             <>
-              <div className="small muted mt">
+              <div className="small muted mt mb">
                 {kind === 'income' ? 'For example Interest or Investing Dividend.' : 'Which category was it?'}
               </div>
               <CategoryGrid categories={data.categories} kind={kind} value={categoryId} onPick={setCategoryId} />
             </>
           )}
           {mode !== 'opening' && (
-            <Field label="Date">
-              <input type="date" value={date} onChange={(e) => setDate(e.target.value || today)} />
+            <Field label="Date" hint="It can be an earlier day. Today’s total will still be the one you typed.">
+              <input type="date" max={today} value={date} onChange={(e) => setDate(e.target.value || today)} />
             </Field>
           )}
           <div className="btn-row mt">

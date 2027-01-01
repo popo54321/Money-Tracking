@@ -289,7 +289,9 @@ export async function setAccountBalance(opts: {
   newBalance: number;
   mode: 'adjust' | 'log' | 'opening';
   categoryId?: string;
+  /** the day the difference is logged on: it can be earlier than today */
   date: ISODate;
+  today: ISODate;
   note?: string;
   rates: RateTable;
   defaultCurrency: string;
@@ -301,10 +303,12 @@ export async function setAccountBalance(opts: {
   const txs = await db.txs.where('accountId').equals(account.id).toArray();
   const incoming = await db.txs.where('toAccountId').equals(account.id).toArray();
   const all = [...txs, ...incoming.filter((t) => t.accountId !== account.id)];
-  // entries dated after the chosen day haven't happened yet, so they don't count
+  // the new total is what the account holds today, whichever day the difference is logged on: everything up to today
+  // counts, and entries dated later haven't happened yet
+  const asOf = opts.date > opts.today ? opts.date : opts.today;
   const current = pocket
-    ? (walletsByAccount([account], all, opts.date).get(account.id)?.get(pocket) ?? 0)
-    : balanceOf(account, all, opts.date);
+    ? (walletsByAccount([account], all, asOf).get(account.id)?.get(pocket) ?? 0)
+    : balanceOf(account, all, asOf);
   const delta = opts.newBalance - current;
   if (Math.abs(delta) < 1e-12) return;
   // other wallets have no starting balance of their own: their changes are always entries
