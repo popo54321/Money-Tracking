@@ -331,6 +331,7 @@ export function Entry({ route }: { route: EntryRoute }) {
           newBalance: worthBefore,
           mode: 'adjust',
           date,
+          today,
           rates,
           defaultCurrency: currency,
         });
