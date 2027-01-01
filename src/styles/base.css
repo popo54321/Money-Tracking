@@ -136,7 +136,8 @@ textarea {
   padding: 6px;
 }
 .tab {
-  flex: 1;
+  flex: 1 1 0;
+  min-width: 0;
   border: none;
   background: none;
   display: flex;
@@ -161,7 +162,8 @@ textarea {
   flex: none;
   width: 58px;
   height: 58px;
-  margin-top: -26px;
+  /* the ring around it is 3px (5px at its widest in Fantasy): the places beside it stay clear of that */
+  margin: -26px 10px 0;
   border-radius: 50%;
   border: 4px solid var(--bg);
   background: var(--add-bg);
@@ -176,6 +178,32 @@ textarea {
   align-items: center;
   justify-content: center;
   line-height: 1;
+}
+/* the two longer names get more of the room, and + stays in the middle */
+.tab:nth-child(2),
+.tab:nth-child(4) {
+  flex-grow: 1.2;
+}
+@media (max-width: 379px) {
+  .tab:nth-child(2),
+  .tab:nth-child(4) {
+    flex-grow: 1.4;
+  }
+}
+@media (max-width: 359px) {
+  .tabbar {
+    padding-inline: 6px;
+  }
+  .tabbar-inner {
+    padding-inline: 4px;
+  }
+  .tab-add {
+    margin-inline: 7px;
+  }
+  .hero .sparkle {
+    scale: 0.7;
+    transform-origin: top right;
+  }
 }
 
 /* ---------- cards & lists ---------- */
@@ -247,7 +275,8 @@ textarea {
 }
 .stat-row {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  /* three across, or two when the letters are large or the phone is small */
+  grid-template-columns: repeat(auto-fit, minmax(5.2em, 1fr));
   gap: 8px;
 }
 .stat-row.four {
@@ -267,9 +296,8 @@ textarea {
 .stat .v {
   font-size: 14px;
   font-weight: 800;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
+  /* an amount takes a second line before it loses a digit */
+  overflow-wrap: anywhere;
 }
 
 .list {
@@ -484,6 +512,7 @@ button.row:active {
 }
 .btn-row {
   display: flex;
+  flex-wrap: wrap;
   gap: 8px;
 }
 .btn-row > * {
@@ -617,7 +646,7 @@ button.row:active {
 }
 .grid2 {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
   gap: 10px;
 }
 .toggle-row {
@@ -788,10 +817,14 @@ button.row:active {
 .cat .n {
   width: 100%;
   text-align: center;
+  line-height: 1.2;
+  /* a long name takes another line instead of losing its end */
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
   overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-  padding: 0 2px;
+  overflow-wrap: anywhere;
+  hyphens: auto;
 }
 .cat.on {
   border-color: var(--accent);
@@ -1107,6 +1140,9 @@ table.t th {
 table.t tr.total td {
   font-weight: 900;
   border-bottom: none;
+}
+.copy-row .grow {
+  overflow-wrap: anywhere;
 }
 .copy-row {
   display: flex;

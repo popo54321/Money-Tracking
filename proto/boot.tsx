@@ -89,5 +89,7 @@ export async function boot() {
   answerFamily();
   createRoot(document.getElementById('protobar')!).render(<Bar />);
   keepTheme();
+  // for proto/tools/overlap.cjs: change the look without walking through Settings
+  Object.assign(window, { mtLook: updateSettings });
   show();
 }

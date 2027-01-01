@@ -11,6 +11,17 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.39.1',
+    date: '2027-01-01',
+    title: 'Nothing on top of anything else',
+    notes: [
+      'The bar at the bottom: the highlight behind Accounts and Summary no longer runs into the ＋ button.',
+      'Summary: the two date boxes no longer push the page sideways or touch the card under them, the tabs line up with everything else, and the stray dot in the “compared with” line is gone.',
+      'Add entry: long category names take a second line instead of losing their ending.',
+      'Small phones and large letters: amounts are no longer cut off, and buttons and figures stay on the screen.',
+    ],
+  },
+  {
     version: '1.39.0',
     date: '2026-12-30',
     title: 'Household money',

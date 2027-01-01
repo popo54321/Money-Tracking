@@ -1,7 +1,7 @@
 {
   "name": "money-tracking",
   "private": true,
-  "version": "1.39.0",
+  "version": "1.39.1",
   "config": {
     "minNativeVersion": "1.7.0"
   },
@@ -15,6 +15,7 @@
     "android:sync": "npm run build && npx cap sync android",
     "format": "prettier --write \"src/**/*.{ts,tsx,css,js}\" \"*.ts\"",
     "format:check": "prettier --check \"src/**/*.{ts,tsx,css,js}\" \"*.ts\"",
+    "check:layout": "vite build -c vite.proto.config.ts --logLevel error && node proto/tools/overlap.cjs",
     "check": "npm run typecheck && npm run format:check && npm test"
   },
   "dependencies": {
@@ -40,6 +41,7 @@
     "@types/react-dom": "19.3.0",
     "@vitejs/plugin-react": "6.1.2",
     "fake-indexeddb": "6.2.5",
+    "playwright-core": "1.63.0",
     "prettier": "3.9.8",
     "typescript": "6.0.3",
     "vite": "8.3.4",

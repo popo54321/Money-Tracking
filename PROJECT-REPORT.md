@@ -17,7 +17,7 @@ Money Tracking is a personal money app for a phone. You log spending, income and
 
 As of 29 December 2026:
 
-- **Version:** 1.38.1, released 29 December. 104 versions are tagged, from v0.2.0 to v1.38.1.
+- **Version:** 1.39.1, released 1 January 2027.
 - **Unmerged work:** none. All pull requests were merged. Six old branches remain on GitHub, but their work is already in `main`.
 - **Issues and review comments:** none on GitHub.
 - **Known problems and gaps:**
@@ -29,6 +29,17 @@ As of 29 December 2026:
 ## Latest changes
 
 Newest first. Every pull request or push adds an entry here, with what was asked, added, changed, removed and kept, the decisions and their reasons, and what was and wasn't checked.
+
+### 2027-01-01: Nothing on top of anything else (1.39.1)
+
+- **Asked for:** he sent a picture of the Summary highlight running into the ＋ button. "Ui overlap. Check the app make sure sloppy part like this never happened".
+- **Found:** the places in the bottom bar took all the room up to the button, and the ring round the button was drawn over them, in every theme and on every phone size. Looking for the same kind of fault everywhere else found: the two date boxes in Summary pushed the page sideways and touched the card below; long category names lost their ending on Add entry; "up" and "down" on Edit account touched; on small phones or with large letters, amounts were cut off or left the screen.
+- **Added:** `npm run check:layout` (`proto/tools/overlap.cjs`), which opens every page and tab in a browser and measures it, and a GitHub check that runs it on every pull request. It needs `playwright-core`, for development only.
+- **Changed:** spacing in the bottom bar; the tabs inside a page line up with the rest of it; three figures in a row become two when they don't fit; the stray dot in Summary's "compared with" line is gone.
+- **Removed:** nothing.
+- **Kept:** page titles and account names in a picker still end in "…" when they are too long, because people can name them at any length.
+- **Checked:** every page in all six themes and the softer look at 360 px wide, and at 320, 412 and 1280 px in Financial and Space, with normal and 30% larger letters, with example money and as a new person. 73 pop-ups opened from those pages' buttons, at 320, 360 and 412 px. No faults left.
+- **Not checked:** a real iPhone or Android phone, pop-ups that open from inside another pop-up, other people's real names and amounts.
 
 ### 2026-12-30: Household money (1.39.0)
 
