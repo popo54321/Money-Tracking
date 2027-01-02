@@ -1295,6 +1295,10 @@ body::after {
 .prices-card .chips {
   gap: 6px;
 }
+.prices-card button.pill {
+  font-size: 12px;
+  font-weight: 700;
+}
 .group-label {
   font-size: 13px;
   font-weight: 800;

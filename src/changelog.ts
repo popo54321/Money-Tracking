@@ -11,6 +11,16 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.41.0',
+    date: '2027-01-02',
+    title: 'Limits and entries together',
+    notes: [
+      'Home on a phone: Free to spend is now above your entries, so you see what is left as soon as you open the app. Your category limits are behind one line under it: tap it to show or hide them. The line says if any is over.',
+      'The Prices tab is gone from Home. Bitcoin, gold and the currencies you watch, with their change since the last day, are now on Investments with the Update button.',
+      'Coming up keeps its own tab.',
+    ],
+  },
+  {
     version: '1.40.0',
     date: '2027-01-02',
     title: 'Free to spend',

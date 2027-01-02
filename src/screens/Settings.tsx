@@ -16,7 +16,7 @@ import { applyWebUpdate, checkWebUpdate, installApk, isNewer, latestRelease, typ
 import { useApp } from '../state/app';
 import { Panes } from '../components/Panes';
 import { useLayoutState } from '../ui/layout';
-import { watchedCurrencies } from './Home';
+import { watchedCurrencies } from '../components/PriceChips';
 import { checkNativeUpdate, tryApplyNative } from '../services/autoUpdate';
 import { EMOJI_CHOICES } from '../ui/emoji';
 import { SKINS } from '../ui/skins';
@@ -253,7 +253,7 @@ export function Settings() {
         <div className="tiny muted mt">
           Only these use the internet. Everything else works offline. Saved prices are used until the next update.
         </div>
-        <div className="cat-group-name">Shown on Home</div>
+        <div className="cat-group-name">Shown on Investments</div>
         <div className="chips">
           <span className="chip on">🔒 BTC</span>
           <span className="chip on">🔒 Gold</span>
