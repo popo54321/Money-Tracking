@@ -17,6 +17,8 @@ export interface Profile {
   groupLimits?: Record<string, number>;
   /** the period of each group's limit (missing = monthly) */
   groupLimitPeriods?: Record<string, LimitPeriod>;
+  /** the accounts ticked as spending money: Limits shows what is free in them together (see spendable.ts) */
+  spendAccounts?: string[];
   /** a fixed salary recorded once a month (full salary in, deductions out) */
   payday?: Payday;
   /** Wealth preserve: overall capital typed for all Bitcoin, and for all gold (see holdingStatus) */

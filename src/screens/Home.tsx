@@ -8,6 +8,7 @@ import { CurrencySheet, ProgressBar, Sheet, Topbar, Sparkle, useFold } from '../
 import { limitLines, periodRange, plannedSpending, PERIOD_WORD, type LimitLine } from '../domain/limits';
 import type { LimitPeriod } from '../domain/types';
 import { categoryEmoji, groupColour, groupEmoji } from '../ui/emoji';
+import { FreeToSpend } from '../components/FreeToSpend';
 import { QuickActions } from '../components/QuickActions';
 import { moveItem } from '../domain/groups';
 import { saveTx, updateSettings } from '../db/repo';
@@ -553,7 +554,12 @@ export function Home() {
               badge: over ? `${over} over` : null,
               warn: true,
               col: 2,
-              body: <LimitsCard lines={limits} />,
+              body: (
+                <>
+                  <FreeToSpend />
+                  <LimitsCard lines={limits} />
+                </>
+              ),
             },
             {
               id: 'coming',

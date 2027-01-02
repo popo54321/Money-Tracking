@@ -15,9 +15,9 @@ Money Tracking is a personal money app for a phone. You log spending, income and
 
 ## Where it stands now
 
-As of 29 December 2026:
+As of 2 January 2027:
 
-- **Version:** 1.39.2, released 1 January 2027.
+- **Version:** 1.40.0, released 2 January 2027.
 - **Unmerged work:** none. All pull requests were merged. Six old branches remain on GitHub, but their work is already in `main`.
 - **Issues and review comments:** none on GitHub.
 - **Known problems and gaps:**
@@ -29,6 +29,22 @@ As of 29 December 2026:
 ## Latest changes
 
 Newest first. Every pull request or push adds an entry here, with what was asked, added, changed, removed and kept, the decisions and their reasons, and what was and wasn't checked.
+
+### 2027-01-02: Free to spend (1.40.0)
+
+- **Asked for:** limits are set per category, but some people keep an account just for spending. He wanted to tick one or more accounts and see, with the limits, how much is left to spend this month and how much a day. Not just the sum of the accounts: locked money and money waiting to pay the credit card must come off, to "just show how truly free liquid we have".
+- **Added:** "Free to spend" at the top of Home → Limits. Tapping it opens the list of accounts to tick and a table of what was taken off. A step in the tour.
+- **Changed:** nothing in how limits, entries or Free are worked out.
+- **Removed:** nothing.
+- **Kept:** limits on categories and groups, and Liquid · Free in the top card.
+- **Decisions (made while building, not by the owner):**
+  - It uses the same set-aside figures as the account pages, and a test holds the two together. On top, it takes off what is still to come this month and isn't set aside, so it can be lower than Free on the account page.
+  - The days run to the end of the calendar month, like the monthly limits. Pay that hasn't arrived isn't counted.
+  - Cards can't be ticked. What is owed on a card comes off when a ticked account pays it. A card with no paying account is named, because the app can't know where the money will come from.
+  - A planned move between two ticked accounts takes nothing off.
+  - No account is ticked at the start.
+- **Checked:** the type check, formatting, all tests (9 new) and the build. In a browser with made-up money, at phone and computer size: ticking, unticking, reopening the app, the tour step. The layout check on every page with example money and as a new person, and the new pop-up at 320, 360, 412 and 1,280 px: no faults.
+- **Not checked:** a real phone, and a second linked phone looking at it.
 
 ### 2027-01-01: Correcting a balance on an earlier day (1.39.2)
 

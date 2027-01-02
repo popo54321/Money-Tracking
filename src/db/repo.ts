@@ -513,6 +513,11 @@ export async function renameAccountGroup(profileId: string, from: string, to: st
   });
 }
 
+/** The accounts counted together in Free to spend (none = not used). */
+export async function updateSpendAccounts(profileId: string, ids: string[]): Promise<void> {
+  await db.profiles.update(profileId, { spendAccounts: ids.length ? ids : undefined });
+}
+
 /** Sets or clears (0 / none) the limit of a whole spending group, per month (default), quarter or year. */
 export async function setGroupLimit(
   profileId: string,
