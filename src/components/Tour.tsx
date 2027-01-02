@@ -69,6 +69,12 @@ const SECTIONS: Section[] = [
       },
       {
         at: 'home',
+        target: '[data-tour="free-to-spend"]',
+        title: 'Free to spend',
+        text: 'Tick the accounts you spend from. Bills, card debt, splits and saving targets come off by themselves, and you see what’s left for the month and about how much a day.',
+      },
+      {
+        at: 'home',
         target: '[data-tour="limits"]',
         title: 'Spending limits',
         text: 'Each limit shows what’s left and about how much a day you can spend. Bills still to come this month are counted already.',

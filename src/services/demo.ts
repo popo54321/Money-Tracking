@@ -22,7 +22,7 @@ export async function demoData(): Promise<Partial<Record<TableName, unknown[]>>>
   const today = todayISO();
   const ago = (n: number) => addDays(today, -n);
   const now = Date.now();
-  const profile: Profile = { id: P, name: 'Alex (example)', emoji: '🦊', order: 0 };
+  const profile: Profile = { id: P, name: 'Alex (example)', emoji: '🦊', order: 0, spendAccounts: ['d-bank', 'd-cash'] };
   const cats: Category[] = makeCategories(P, INCOME, EXPENSE);
   const cat = (name: string) => cats.find((c) => c.name === name)!.id;
   // a spending limit to show on Home

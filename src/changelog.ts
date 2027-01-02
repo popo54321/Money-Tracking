@@ -11,6 +11,16 @@ export interface ChangeEntry {
 
 export const CHANGELOG: ChangeEntry[] = [
   {
+    version: '1.40.0',
+    date: '2027-01-02',
+    title: 'Free to spend',
+    notes: [
+      'Home → Limits has a new line at the top. Tick one or more accounts you spend from, and it shows what is free in them together this month, and about how much a day.',
+      'It takes off everything already spoken for: bills set aside, what you owe on cards those accounts pay, splits, saving targets, and payments still to come this month. Tap it to see each part.',
+      'Your limits on categories and groups work as before.',
+    ],
+  },
+  {
     version: '1.39.2',
     date: '2027-01-01',
     title: 'Correcting a balance on an earlier day',
