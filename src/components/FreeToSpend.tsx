@@ -38,13 +38,11 @@ export function FreeToSpend() {
             </div>
           ) : (
             <div className="main">
-              <div className="between">
-                <span className="title">Free to spend</span>
-                <span className={`amt ${s.left < 0 ? 'neg' : ''}`}>
-                  {s.left < 0 ? `${fmtMoney(-s.left, currency)} short` : `${fmtMoney(s.left, currency)} left`}
-                </span>
+              <div className="title">Free to spend this month</div>
+              <div className={`bold ${s.left < 0 ? 'neg' : ''}`} style={{ fontSize: 22, lineHeight: 1.3 }}>
+                {s.left < 0 ? `${fmtMoney(-s.left, currency)} short` : `${fmtMoney(s.left, currency)} left`}
               </div>
-              <div className="bold">
+              <div className="small">
                 {s.perDay === null
                   ? 'Nothing free for the rest of this month'
                   : `About ${fmtMoney(s.perDay, currency, { dp: 0 })} a day for ${days(s.daysLeft)}`}

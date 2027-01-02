@@ -37,6 +37,7 @@ Newest first. Every pull request or push adds an entry here, with what was asked
 - **Changed:** nothing in how limits, entries or Free are worked out.
 - **Removed:** nothing.
 - **Kept:** limits on categories and groups, and Liquid · Free in the top card.
+- **Decision (owner):** the amount left for the whole month is the main figure, with the amount per day as a help under it.
 - **Decisions (made while building, not by the owner):**
   - It uses the same set-aside figures as the account pages, and a test holds the two together. On top, it takes off what is still to come this month and isn't set aside, so it can be lower than Free on the account page.
   - The days run to the end of the calendar month, like the monthly limits. Pay that hasn't arrived isn't counted.
