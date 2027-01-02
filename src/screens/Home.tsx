@@ -4,24 +4,21 @@ import { useLiveQuery } from 'dexie-react-hooks';
 import { useEffect, useState } from 'react';
 import { Mascot } from '../ui/Mascot';
 import { holdProps } from '../components/hold';
-import { CurrencySheet, ProgressBar, Sheet, Topbar, Sparkle, useFold } from '../components/ui';
+import { ProgressBar, Sheet, Topbar, Sparkle, useFold } from '../components/ui';
 import { limitLines, periodRange, plannedSpending, PERIOD_WORD, type LimitLine } from '../domain/limits';
 import type { LimitPeriod } from '../domain/types';
 import { categoryEmoji, groupColour, groupEmoji } from '../ui/emoji';
 import { FreeToSpend } from '../components/FreeToSpend';
-import { QuickActions } from '../components/QuickActions';
-import { moveItem } from '../domain/groups';
-import { saveTx, updateSettings } from '../db/repo';
+import { saveTx } from '../db/repo';
 import { PaydayCard } from './Payday';
 import { startTour } from '../components/Tour';
 import { ScheduledList, TxGroups } from '../components/TxRow';
 import { freeLiquid, netWorth } from '../domain/balances';
-import { addMonthKey, diffDays, fmtAgo, fmtDate, fmtMonth, monthEnd, monthKey, monthName, monthStart } from '../domain/dates';
+import { addMonthKey, diffDays, fmtDate, fmtMonth, monthEnd, monthKey, monthName, monthStart } from '../domain/dates';
 import { fmtMoney } from '../domain/money';
-import { rateBetween } from '../domain/fx';
 import { summarise } from '../domain/summary';
 import { db } from '../db/db';
-import { refreshPrices } from '../services/prices';
+import { isDemo } from '../services/demo';
 import { applyWebUpdate, installApk, latestRelease, onWebUpdateReady } from '../services/updater';
 import { onNativeUpdateState, tryApplyNative, type NativeUpdateState } from '../services/autoUpdate';
 import { useDataKept } from '../services/storage';
@@ -170,113 +167,6 @@ export function ProfileSwitch() {
   );
 }
 
-/** Currencies on the price strip besides BTC and gold (which are always there). */
-export function watchedCurrencies(watch: string[] | undefined, main: string): string[] {
-  return (watch ?? ['USD']).filter((c, i, a) => c !== main && a.indexOf(c) === i);
-}
-
-function Change({ now, before }: { now: number | null; before: number | null }) {
-  if (now === null || before === null || before === 0) return null;
-  const pct = ((now - before) / before) * 100;
-  if (Math.abs(pct) < 0.005) return null;
-  return (
-    <span className={pct > 0 ? 'up' : 'down'}>
-      {' '}
-      {pct > 0 ? '▲' : '▼'}
-      {Math.abs(pct).toFixed(pct > -1 && pct < 1 ? 2 : 1)}%
-    </span>
-  );
-}
-
-function PriceChips() {
-  const { prices, currency, toast, settings, today } = useApp();
-  const [busy, setBusy] = useState(false);
-  const [adding, setAdding] = useState(false);
-  const [quick, setQuick] = useState<string | null>(null);
-  // the last saved prices from before today, for the ▲ ▼ change
-  const prev = useLiveQuery(() => db.prices.where('date').below(today).last(), [today]);
-  const now = { perUsd: prices.perUsd };
-  const was = prev ? { perUsd: prev.perUsd } : null;
-  const btcIn = (usd: number | undefined, rates: { perUsd: Record<string, number> } | null) =>
-    usd && rates ? (rateBetween('USD', currency, rates) ?? 0) * usd : null;
-  const btc =
-    prices.btcPrice && prices.btcPriceCurrency
-      ? (rateBetween(prices.btcPriceCurrency, currency, now) ?? 0) * prices.btcPrice
-      : null;
-  const watch = watchedCurrencies(settings.watchCurrencies, currency);
-  const setWatch = (list: string[]) => updateSettings({ watchCurrencies: list });
-  const updated = prices.btcFetchedAt ?? prices.ratesFetchedAt;
-  return (
-    <div className="card prices-card">
-      <div className="chips">
-        <span className="pill butter">
-          BTC {fmtMoney(btc, currency, { dp: 0 })}
-          <Change now={btc} before={btcIn(prev?.btcUsd, was)} />
-        </span>
-        {prices.goldBuyThb && (
-          <span className="pill peach">
-            ทอง {fmtMoney(prices.goldBuyThb, 'THB', { dp: 0 })}
-            <Change now={prices.goldBuyThb} before={prev?.goldThb ?? null} />
-          </span>
-        )}
-        {watch.map((c) => {
-          const v = rateBetween(c, currency, now);
-          return (
-            <button key={c} className="pill sky" {...holdProps(() => setQuick(c))} onClick={() => setQuick(c)}>
-              1 {c} = {fmtMoney(v, currency, { dp: v !== null && v < 1 ? 4 : 2 })}
-              <Change now={v} before={was ? rateBetween(c, currency, was) : null} />
-            </button>
-          );
-        })}
-        <button className="pill add" aria-label="Watch another currency" onClick={() => setAdding(true)}>
-          ＋
-        </button>
-      </div>
-      <div className="between mt">
-        <span className="tiny muted">
-          {updated ? `Prices updated ${fmtAgo(updated)}` : 'Built-in prices until the first update'}
-          {prev ? ` · ▲▼ since ${fmtDate(prev.date, false)}` : ''}
-        </span>
-        <button
-          className="btn sm ghost"
-          disabled={busy}
-          onClick={async () => {
-            setBusy(true);
-            const r = await refreshPrices(true);
-            setBusy(false);
-            toast(r.ok ? '✅ Prices updated' : r.error === 'offline' ? '📴 Offline, using saved prices' : `⚠️ ${r.error}`);
-          }}
-        >
-          {busy ? '…' : '↻ Update'}
-        </button>
-      </div>
-      <CurrencySheet
-        open={adding}
-        onClose={() => setAdding(false)}
-        onPick={(c) => {
-          if (c === currency) return toast(`${c} is your main currency`);
-          setWatch([...watch.filter((x) => x !== c), c]);
-          toast(`👀 Watching ${c}`);
-        }}
-      />
-      {quick && (
-        <QuickActions
-          title={`1 ${quick} = ${fmtMoney(rateBetween(quick, currency, now), currency, { dp: 4 })}`}
-          onClose={() => setQuick(null)}
-          actions={[
-            { label: `🗑️ Stop watching ${quick}`, tone: 'danger', run: () => setWatch(watch.filter((x) => x !== quick)) },
-            {
-              label: '⬅️ Move left',
-              tone: 'plain',
-              run: () => setWatch(moveItem(watch, quick, -1)),
-            },
-          ]}
-        />
-      )}
-    </div>
-  );
-}
-
 /** "💧 Liquid ฿… · Free ฿…": liquid money, and the part of it nothing is set aside for (bills, splits, targets). */
 export function LiquidLine({ liquid }: { liquid: number }) {
   const { rates, currency } = useApp();
@@ -325,84 +215,89 @@ function useLimitLines(): LimitLine[] {
     });
 }
 
-/** None set = nothing shown. */
-function LimitsCard({ lines }: { lines: LimitLine[] }) {
+/** The limits on categories and groups (none: how to set one). */
+function LimitRows({ lines }: { lines: LimitLine[] }) {
   const { currency, today, go } = useApp();
-  const [unfolded, toggle] = useFold('home.limits', true);
-  // a tab of its own in the new arrangement: no second heading, nothing to fold
-  const isNew = useLayoutState().layout === 'new';
-  const open = isNew || unfolded;
-  if (lines.length === 0)
-    return isNew ? (
-      <div className="card center">
-        <div className="bold">No limits yet</div>
-        <div className="small muted mb">Set how much a category may use each month, and see here what is left.</div>
-        <button className="btn mint" onClick={() => go({ name: 'categories' })}>
-          🎯 Choose a category
+  return (
+    <div className="list" data-tour="limits">
+      {lines.length === 0 && (
+        <button className="row" onClick={() => go({ name: 'categories' })}>
+          <div className="bubble lav">🎯</div>
+          <div className="main">
+            <div className="title">Limit a category</div>
+            <div className="sub">Set how much it may use each month, and see here what is left.</div>
+          </div>
+          <span aria-hidden>›</span>
         </button>
-      </div>
-    ) : null;
+      )}
+      {lines.map((l) => (
+        <button
+          key={l.key}
+          className="row"
+          style={{ alignItems: 'flex-start' }}
+          onClick={() =>
+            l.category
+              ? go({ name: 'txList', categoryId: l.category.id, from: l.from, to: l.to, title: l.name })
+              : go({ name: 'summary' })
+          }
+        >
+          <div className={`bubble ${groupColour(l.group ?? '')}`}>
+            {l.category ? categoryEmoji(l.category) : groupEmoji(l.name)}
+          </div>
+          <div className="main">
+            <div className="between">
+              <span className="title">{l.name}</span>
+              <span className={`amt ${l.level === 'over' ? 'neg' : ''}`}>
+                {l.left >= 0 ? `${fmtMoney(l.left, currency)} left` : `${fmtMoney(-l.left, currency)} over`}
+              </span>
+            </div>
+            <div className="sub">
+              {fmtMoney(l.spent, currency)} of {fmtMoney(l.limitNow, currency)} {PERIOD_LABEL[l.period](today)}
+              {l.back > 0.005 && ` · ${fmtMoney(l.back, currency)} came back`}
+              {l.raised > 0.005 && ` · limit raised from ${fmtMoney(l.limit, currency)} for this ${PERIOD_WORD[l.period]} only`}
+              {l.planned > 0 && ` · ${fmtMoney(l.planned, currency)} coming up`}
+              {l.period === 'month' || l.monthsLeft === 1
+                ? l.perDay !== null &&
+                  ` · about ${fmtMoney(l.perDay, currency, { dp: 0 })} a day for ${l.daysLeft} ${l.daysLeft === 1 ? 'day' : 'days'}`
+                : l.perMonth !== null &&
+                  ` · about ${fmtMoney(l.perMonth, currency, { dp: 0 })} a month for ${l.monthsLeft} months`}
+            </div>
+            <ProgressBar
+              value={l.limitNow > 0 ? l.spent / l.limitNow : 0}
+              planned={l.limitNow > 0 ? l.planned / l.limitNow : 0}
+              colour={l.level === 'ok' ? 'mint' : l.level}
+            />
+          </div>
+        </button>
+      ))}
+    </div>
+  );
+}
+
+/** On a phone, above the entries: Free to spend always shows; the limits on categories wait behind one line. */
+function LimitsOnTop({ lines }: { lines: LimitLine[] }) {
+  const [unfolded, toggle] = useFold('home.categoryLimits', false);
+  // the tour points at them
+  const open = unfolded || isDemo();
   const over = lines.filter((l) => l.level === 'over').length;
   return (
-    <>
-      {!isNew && (
-        <div className="section-title">
-          <button className="fold-head" aria-expanded={open} onClick={toggle}>
-            <span className="fold-arrow">{open ? '▾' : '▸'}</span> 🎯 Limits
-          </button>
-        </div>
-      )}
-      {!open ? (
-        <button className="card fold-line" onClick={toggle}>
-          {lines.length} {lines.length === 1 ? 'limit' : 'limits'}
-          {over ? ` · ${over} over` : ' · all within'}
-        </button>
-      ) : (
-        <div className="list" data-tour="limits">
-          {lines.map((l) => (
-            <button
-              key={l.key}
-              className="row"
-              style={{ alignItems: 'flex-start' }}
-              onClick={() =>
-                l.category
-                  ? go({ name: 'txList', categoryId: l.category.id, from: l.from, to: l.to, title: l.name })
-                  : go({ name: 'summary' })
-              }
-            >
-              <div className={`bubble ${groupColour(l.group ?? '')}`}>
-                {l.category ? categoryEmoji(l.category) : groupEmoji(l.name)}
-              </div>
-              <div className="main">
-                <div className="between">
-                  <span className="title">{l.name}</span>
-                  <span className={`amt ${l.level === 'over' ? 'neg' : ''}`}>
-                    {l.left >= 0 ? `${fmtMoney(l.left, currency)} left` : `${fmtMoney(-l.left, currency)} over`}
-                  </span>
-                </div>
-                <div className="sub">
-                  {fmtMoney(l.spent, currency)} of {fmtMoney(l.limitNow, currency)} {PERIOD_LABEL[l.period](today)}
-                  {l.back > 0.005 && ` · ${fmtMoney(l.back, currency)} came back`}
-                  {l.raised > 0.005 &&
-                    ` · limit raised from ${fmtMoney(l.limit, currency)} for this ${PERIOD_WORD[l.period]} only`}
-                  {l.planned > 0 && ` · ${fmtMoney(l.planned, currency)} coming up`}
-                  {l.period === 'month' || l.monthsLeft === 1
-                    ? l.perDay !== null &&
-                      ` · about ${fmtMoney(l.perDay, currency, { dp: 0 })} a day for ${l.daysLeft} ${l.daysLeft === 1 ? 'day' : 'days'}`
-                    : l.perMonth !== null &&
-                      ` · about ${fmtMoney(l.perMonth, currency, { dp: 0 })} a month for ${l.monthsLeft} months`}
-                </div>
-                <ProgressBar
-                  value={l.limitNow > 0 ? l.spent / l.limitNow : 0}
-                  planned={l.limitNow > 0 ? l.planned / l.limitNow : 0}
-                  colour={l.level === 'ok' ? 'mint' : l.level}
-                />
-              </div>
-            </button>
-          ))}
-        </div>
-      )}
-    </>
+    <div className="limits-top">
+      <FreeToSpend />
+      <button className="card fold-line" aria-expanded={open} onClick={toggle}>
+        <span className="fold-arrow">{open ? '▾' : '▸'}</span> 🎯 Category limits
+        {lines.length === 0 ? (
+          ' · none yet'
+        ) : over ? (
+          <>
+            {' '}
+            · <span className="neg">{over} over</span> of {lines.length}
+          </>
+        ) : (
+          ` · ${lines.length}, all within`
+        )}
+      </button>
+      {open && <LimitRows lines={lines} />}
+    </div>
   );
 }
 
@@ -476,7 +371,8 @@ export function Home() {
   }, [isNew]);
   useEffect(() => onNativeUpdateState(setNativeUpdate), []);
 
-  const isNewLayout = useLayoutState().layout === 'new';
+  const { layout, wide } = useLayoutState();
+  const isNewLayout = layout === 'new';
   const limits = useLimitLines();
   const over = limits.filter((l) => l.level === 'over').length;
   // what is due in the next 7 days
@@ -545,22 +441,25 @@ export function Home() {
         </NewBox>
         <Panes
           id="home"
-          order={['entries', 'limits', 'coming', 'prices']}
+          order={['entries', 'limits', 'coming']}
           panes={[
             { id: 'payday', label: 'Payday', col: 2, body: isNewLayout ? null : <PaydayCard /> },
-            {
-              id: 'limits',
-              label: 'Limits',
-              badge: over ? `${over} over` : null,
-              warn: true,
-              col: 2,
-              body: (
-                <>
-                  <FreeToSpend />
-                  <LimitsCard lines={limits} />
-                </>
-              ),
-            },
+            // a computer has room for them side by side
+            ...(wide
+              ? [
+                  {
+                    id: 'limits',
+                    label: 'Limits',
+                    col: 2 as const,
+                    body: (
+                      <>
+                        <FreeToSpend />
+                        <LimitRows lines={limits} />
+                      </>
+                    ),
+                  },
+                ]
+              : []),
             {
               id: 'coming',
               label: 'Coming up',
@@ -573,8 +472,18 @@ export function Home() {
                 </>
               ),
             },
-            { id: 'prices', label: 'Prices', col: 2, body: <PriceChips /> },
-            { id: 'entries', label: 'Entries', body: <MonthEntries /> },
+            {
+              id: 'entries',
+              label: wide ? 'Entries' : 'Limits & entries',
+              badge: over ? `${over} over` : null,
+              warn: true,
+              body: (
+                <>
+                  {!wide && <LimitsOnTop lines={limits} />}
+                  <MonthEntries />
+                </>
+              ),
+            },
           ]}
         />
       </div>

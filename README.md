@@ -61,7 +61,8 @@ How it works: each build writes `version.json` (the version, the oldest Android 
 | **Free** | Every account counts its money in one order: 🔒 set aside for bills, then splits, then saving targets; what is left is **Free** (red when below zero). The Accounts list shows Free, the account page shows the breakdown, and Home shows "Liquid · Free". Bills that are only planned never lower saving targets; they show a warning instead |
 | **Monthly limits** | Optional, per category or group: Home shows what is left and about how much a day; repeating payments still to come this month (from any account) and entries dated later this month count as "coming up" and come off what is left; tapping a limit lists its entries with the coming-up payments first |
 | **Free to spend** | At the top of Limits: tick the accounts you spend from and see what is free in them together this month and about how much a day, after bills, card debt, splits, saving targets and payments still to come this month. Tap it to see each part |
-| **Home** | Fold Scheduled; this month's entries with ‹ › for other months; price strip with BTC, gold and any currencies you watch (add or remove them there or in Settings → Live prices) |
+| **Home** | Free to spend above this month's entries, on one page, with the category limits behind one line: tap it to show or hide them (a computer shows everything side by side); ‹ › for other months; Coming up has its own tab |
+| **Live prices** | On Investments: BTC, gold and any currencies you watch, with the change since the last day (add or remove them there or in Settings → Live prices) |
 | **Vibration** | A light buzz on each calculator key and on press and hold (Android; switch off in Settings → Theme) |
 | **Liquid money** | Tick which accounts are spendable now; Home and Accounts show net worth and the liquid part (bank, cash and cards by default) |
 | **Undo** | Every delete shows Undo for a few seconds |

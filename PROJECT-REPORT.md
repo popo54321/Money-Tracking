@@ -17,7 +17,7 @@ Money Tracking is a personal money app for a phone. You log spending, income and
 
 As of 2 January 2027:
 
-- **Version:** 1.40.0, released 2 January 2027.
+- **Version:** 1.41.0, released 2 January 2027.
 - **Unmerged work:** none. All pull requests were merged. Six old branches remain on GitHub, but their work is already in `main`.
 - **Issues and review comments:** none on GitHub.
 - **Known problems and gaps:**
@@ -29,6 +29,17 @@ As of 2 January 2027:
 ## Latest changes
 
 Newest first. Every pull request or push adds an entry here, with what was asked, added, changed, removed and kept, the decisions and their reasons, and what was and wasn't checked.
+
+### 2027-01-02: Limits and entries together (1.41.0)
+
+- **Asked for:** remove the Prices tab from Home, because it does "almost nothing" there and people who invest look on Investments anyway. Merge Limits with Entries, with a tap to show and hide as in the old version, so that what is left shows as soon as the app opens. Coming up keeps its own tab. He then added that the spending accounts' amount shows by default and the category limits "are behind that".
+- **Added:** nothing new.
+- **Changed:** on a phone, Home has two tabs: Limits & entries, and Coming up. Free to spend always shows above the entries. Category limits are behind one line under it, closed at first; the line says how many there are and if any is over, and the app remembers whether it is open. The price strip moved to Investments, where it takes the place of the "Update BTC & gold prices" button.
+- **Removed:** the Prices tab and the separate Limits tab on a phone.
+- **Kept:** the change since the last day, the currencies you watch, and Settings → Live prices. On a computer, limits stay open beside the entries, because there is room (not asked; the AI's choice).
+- **Decision (made while building):** the strip was moved, not deleted, because watched currencies and the change since the last day were shown nowhere else.
+- **Checked:** the type check, formatting, all tests and the build. In a browser with made-up money, at phone and computer size: the fold and that it is remembered, someone who last used the removed tab, the tour step, a new person. The layout check on every page: no faults.
+- **Not checked:** a real phone.
 
 ### 2027-01-02: Free to spend (1.40.0)
 

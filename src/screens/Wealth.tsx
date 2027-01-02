@@ -14,7 +14,7 @@ import type { Account } from '../domain/types';
 import { holdingStatus, isBtcAccount, isGoldAccount, type HoldingStatus } from '../domain/wealth';
 import { db } from '../db/db';
 import { updateSettings } from '../db/repo';
-import { refreshPrices } from '../services/prices';
+import { PriceChips } from '../components/PriceChips';
 import { useApp, useData } from '../state/app';
 import { ProfileSwitch } from './Home';
 import { holdProps } from '../components/hold';
@@ -339,9 +339,8 @@ function HoldingCard({
 }
 
 export function Wealth() {
-  const { rates, currency, prices, settings, go, toast } = useApp();
+  const { rates, currency, prices, settings, go } = useApp();
   const data = useData();
-  const [busy, setBusy] = useState(false);
   const [costFor, setCostFor] = useState<Account | null>(null);
   const live = data.accounts.filter((a) => !a.archived);
   const btcAccounts = live.filter(isBtcAccount);
@@ -480,18 +479,7 @@ export function Wealth() {
             },
           ]}
         />
-        <button
-          className="btn sky block"
-          disabled={busy}
-          onClick={async () => {
-            setBusy(true);
-            const r = await refreshPrices(true);
-            setBusy(false);
-            toast(r.ok ? '🌈 Prices updated' : r.error === 'offline' ? '📴 Offline, using saved prices' : `😿 ${r.error}`);
-          }}
-        >
-          ↻ Update BTC & gold prices
-        </button>
+        <PriceChips />
         <div className="tiny muted center mt">
           Buy with “Move”: money out of your bank, BTC or baht-weight into the holding account. Costs are averaged, so selling
           part keeps your average cost.

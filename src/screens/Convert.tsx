@@ -8,7 +8,7 @@ import { decimalsFor, fmtMoney, roundTo } from '../domain/money';
 import { refreshPrices } from '../services/prices';
 import { copyText } from '../services/platform';
 import { useApp } from '../state/app';
-import { watchedCurrencies } from './Home';
+import { watchedCurrencies } from '../components/PriceChips';
 
 const KEY = 'convert.last';
 

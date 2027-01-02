@@ -77,7 +77,7 @@ const SECTIONS: Section[] = [
         at: 'home',
         target: '[data-tour="limits"]',
         title: 'Spending limits',
-        text: 'Each limit shows what’s left and about how much a day you can spend. Bills still to come this month are counted already.',
+        text: 'Each limit shows what’s left and about how much a day you can spend. Bills still to come this month are counted already. On a phone, tap “Category limits” to show or hide them.',
       },
       { at: 'home', target: '[data-tour="add"]', title: 'Or tap +', text: 'The + adds a spending entry from any screen.' },
       {
